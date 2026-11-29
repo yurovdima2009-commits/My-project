@@ -1,830 +1,649 @@
-<title>AQUAVAPOR Presentation</title>
+<title>AQUAVAPOR</title>
 <link rel="artifact-thumbnail" href="assets/thumb.jpg">
-<meta name="description" content="AQUAVAPOR investor presentation: a private floating sauna at sea off the Dubai coast, told in film.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="AQUAVAPOR — a private floating sauna at sea off the Dubai coast. Investor film.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Marcellus&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<style>/* Layout: a live 3D film of the sea fills the screen; each slide is its own editorial composition on a 1920×1080 stage, set in the logo's brushed gold and ice blue */
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one continuous cinematic scroll. Film chapters are pinned and scrubbed by the scroll; between them sit clean light and dark editorial sections. */
 :root{
-  --bg:#04070C;
-  --ink:#F4EFE6;
-  --mute:#AEB9C4;
-  --dim:#7D8A97;
-  --gold-1:#F4DDA6;
-  --gold-2:#CFA661;
-  --gold-3:#8E6A32;
-  --ice:#9AD3F7;
-  --ice-2:#4A9BD8;
-  --ember:#FF9B5E;
-  --line:rgba(244,221,166,.38);
-  --f-brand:'Marcellus',Georgia,'Times New Roman',serif;
-  --f-serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
-  --f-sans:'Manrope','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
-  --f-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --paper:#F3F1EC;   /* light sections */
+  --ink:#0C0E11;     /* text on light, dark sections */
+  --ink-2:#5E646C;   /* secondary on light */
+  --night:#07090C;   /* dark sections */
+  --fog:#C9CED4;     /* secondary on dark */
+  --gold:#D8B06A;    /* brand gold from the logo */
+  --gold-2:#F2DCA8;
+  --ice:#8FCBF2;     /* brand ice blue from the logo */
+  --line-l:rgba(12,14,17,.14);
+  --line-d:rgba(255,255,255,.16);
+  --f-sans:'Inter Tight','Helvetica Neue',Arial,system-ui,sans-serif;
+  --f-serif:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --gut:max(20px,4vw);
   color-scheme:dark;
 }
-html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--f-sans)}
 *{box-sizing:border-box}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 50%,transparent 58%,rgba(2,4,8,.38) 100%)}
-
-/* 3D callouts: a dot, a hairline, words. No boxes. */
-#labels{position:fixed;inset:0;pointer-events:none}
-.lbl3d{position:absolute;left:0;top:0;display:flex;align-items:center;gap:0;opacity:0;white-space:nowrap;will-change:transform}
-.lbl3d i{position:relative;width:9px;height:9px;border-radius:50%;background:var(--gold-1);box-shadow:0 0 14px 2px rgba(244,221,166,.8);flex:none}
-.lbl3d i::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(244,221,166,.6);animation:ping 2.6s ease-out infinite}
-@keyframes ping{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
-.lbl3d b{display:block;width:64px;height:1px;background:linear-gradient(90deg,var(--gold-1),rgba(244,221,166,.15));margin:0 12px 0 6px}
-.lbl3d span{font-family:var(--f-mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7)}
-.lbl3d span em{display:block;font-style:normal;color:var(--gold-1);font-size:12px;letter-spacing:.2em;margin-bottom:4px}
-
-/* stage */
-#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
-.slide{position:absolute;inset:0;visibility:hidden}
-.slide.active{visibility:visible}
-.slide::before{content:"";position:absolute;inset:0;pointer-events:none}
-.sc-l::before{background:linear-gradient(90deg,rgba(3,6,11,.72) 0%,rgba(3,6,11,.36) 32%,transparent 55%)}
-.sc-r::before{background:linear-gradient(270deg,rgba(3,6,11,.72) 0%,rgba(3,6,11,.36) 34%,transparent 58%)}
-.sc-b::before{background:linear-gradient(0deg,rgba(3,6,11,.88) 0%,rgba(3,6,11,.45) 40%,transparent 62%),linear-gradient(180deg,rgba(3,6,11,.7) 0%,transparent 30%)}
-.sc-bl::before{background:radial-gradient(ellipse 70% 80% at 0% 100%,rgba(3,6,11,.85) 0%,rgba(3,6,11,.4) 45%,transparent 70%),linear-gradient(180deg,rgba(3,6,11,.65) 0%,transparent 28%)}
-.sc-full::before{background:radial-gradient(ellipse 90% 80% at 60% 45%,rgba(3,6,11,.5),rgba(3,6,11,.82))}
-.abs{position:absolute}
-
-/* type system */
-.kick{font-family:var(--f-mono);font-size:17px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold-1);display:flex;align-items:center;gap:18px;margin:0}
-.kick b{font-weight:400;color:var(--dim)}
-.kick::after{content:"";width:80px;height:1px;background:linear-gradient(90deg,var(--gold-2),transparent)}
-h1,h2,h3{margin:0;font-weight:400}
-h2{font-family:var(--f-brand);font-size:86px;line-height:1.02;letter-spacing:.005em;color:var(--ink);text-shadow:0 2px 30px rgba(0,0,0,.35)}
-h2 em,.ital{font-family:var(--f-serif);font-style:italic;font-weight:500;color:var(--gold-1);letter-spacing:0}
-.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
-.w>span{display:inline-block}
+html{background:var(--night)}
+body{margin:0;background:var(--night);color:#fff;font-family:var(--f-sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--night);z-index:60}
+img,video{display:block;max-width:100%}
+a{color:inherit}
 p{margin:0}
-.body{font-size:26px;line-height:1.5;color:var(--mute)}
-.body b{color:var(--ink);font-weight:600}
-.gold{background:linear-gradient(100deg,#FFF0C8 0%,var(--gold-1) 18%,var(--gold-2) 46%,#E9C98A 62%,var(--gold-3) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ice{background:linear-gradient(100deg,#EAF7FF,var(--ice) 40%,var(--ice-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.outline{color:transparent;-webkit-text-stroke:1.5px var(--gold-2)}
-.num{font-family:var(--f-serif);font-weight:300;font-variant-numeric:lining-nums tabular-nums;line-height:.9}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.035em;line-height:.95;text-wrap:balance}
+.serif{font-family:var(--f-serif);font-weight:400;font-style:italic;letter-spacing:-.01em}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.hair{height:1px;background:linear-gradient(90deg,var(--gold-2),rgba(207,166,97,.1))}
-.src{position:absolute;left:120px;right:120px;bottom:52px;font-size:17px;line-height:1.45;color:var(--dim);letter-spacing:.01em}
-.src::before{content:"";display:block;width:40px;height:1px;background:var(--dim);margin-bottom:12px}
-.cap{font-family:var(--f-mono);font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.lbl{font-family:var(--f-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+.wrap{padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px));max-width:1600px;margin:0 auto}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
-/* 01 cover */
-.s-cover .mark{position:absolute;left:120px;top:150px;width:230px;filter:drop-shadow(0 10px 40px rgba(0,0,0,.5))}
-.s-cover .word{position:absolute;left:118px;top:430px;width:900px}
-.s-cover .tag{position:absolute;left:122px;top:560px;font-family:var(--f-serif);font-style:italic;font-size:50px;line-height:1.2;color:var(--ink);max-width:880px}
-.s-cover .tag span{color:var(--gold-1)}
-.s-cover .credits{position:absolute;left:122px;bottom:120px;display:flex;align-items:center;gap:22px;font-family:var(--f-mono);font-size:16px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
-.s-cover .credits i{width:6px;height:6px;transform:rotate(45deg);background:var(--gold-2);display:block}
-.s-cover .fine{position:absolute;left:122px;bottom:72px;font-size:15px;color:var(--dim);letter-spacing:.04em}
-.s-cover .hint{position:absolute;right:120px;bottom:120px;font-family:var(--f-mono);font-size:15px;letter-spacing:.3em;color:var(--mute);text-transform:uppercase;display:flex;align-items:center;gap:16px}
-.s-cover .hint::before{content:"";width:60px;height:1px;background:var(--gold-2)}
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px;transition:color .4s}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img.m{height:30px;width:auto}
+.brand img.w{height:15px;width:auto}
+.links{display:flex;gap:28px;font-size:14px}
+.links a{text-decoration:none;opacity:.8}
+.links a:hover{opacity:1}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:500;text-decoration:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;cursor:pointer;font-family:inherit}
+.pill:hover{background:rgba(255,255,255,.24)}
+.nav.on-light{color:var(--ink)}
+.nav.on-light .pill{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (max-width:860px){.links{display:none}.brand img.w{display:none}}
 
-/* 02 opportunity */
-.s-opp h2{position:absolute;left:120px;top:110px;width:1200px}
-.trio{position:absolute;left:120px;right:120px;bottom:150px;display:grid;grid-template-columns:repeat(3,1fr)}
-.trio>div{padding:0 50px;border-left:1px solid var(--line)}
-.trio>div:first-child{padding-left:0;border-left:none}
-.trio .big{font-family:var(--f-serif);font-weight:300;font-size:110px;line-height:.95;margin:22px 0 22px;letter-spacing:-.01em}
-.trio .big small{font-size:.42em;font-style:italic;color:var(--mute)}
-.trio p{font-size:24px;line-height:1.5;color:var(--mute);max-width:460px}
+/* film chapters */
+.chapter{position:relative;height:100svh;overflow:hidden;background:#000}
+.chapter video,.chapter .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;pointer-events:none}
+.shade.b{background:linear-gradient(0deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.15) 40%,transparent 60%)}
+.shade.t{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,transparent 35%)}
+.shade.l{background:linear-gradient(90deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.2) 40%,transparent 65%)}
+.over{position:absolute;inset:0;z-index:2;padding:calc(env(safe-area-inset-top,0px) + 110px) max(var(--gut),env(safe-area-inset-right,0px)) 48px max(var(--gut),env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+.glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border-radius:22px}
 
-/* 03 experience: an itinerary drawn as a path */
-.s-xp h2{position:absolute;left:120px;top:110px}
-.s-xp svg.route{position:absolute;left:100px;top:290px;width:120px;height:600px;overflow:visible}
-.route path{fill:none;stroke:url(#gGold);stroke-width:2}
-.route .dot{fill:var(--bg);stroke:var(--gold-1);stroke-width:2}
-.stop{position:absolute;width:560px}
-.stop .n{font-family:var(--f-mono);font-size:14px;letter-spacing:.24em;color:var(--gold-1)}
-.stop p{font-size:27px;line-height:1.3;color:var(--ink);margin-top:6px}
-.s-xp .dur{position:absolute;right:120px;top:60px;text-align:right}
-.s-xp .dur .num{font-size:330px;letter-spacing:-.04em}
-.s-xp .dur .cap{display:block;margin-top:8px}
+/* hero */
+.hero .title{margin-top:1vh;margin-bottom:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.hero .title img{width:min(560px,78vw);filter:drop-shadow(0 6px 30px rgba(0,0,0,.35))}
+.hero h1{font-size:clamp(44px,7vw,116px);font-weight:500;filter:drop-shadow(0 4px 26px rgba(0,0,0,.3))}
+.hero h1 .serif{font-size:1.06em}
+.hero .sub{font-size:clamp(16px,1.4vw,20px);opacity:.9;max-width:46ch;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:22px 28px;gap:20px;max-width:980px;width:100%;margin:0 auto}
+.stats div{display:flex;flex-direction:column;gap:6px}
+.stats b{font-size:clamp(26px,2.6vw,40px);font-weight:500;letter-spacing:-.03em}
+.stats span{font-size:13px;opacity:.82}
+.scroll-hint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:3;font-size:11px;opacity:.75}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* 04/06 interiors: one headline, the room does the talking */
-.s-room h2{position:absolute;left:120px;bottom:210px;width:900px}
-.s-room .aside{position:absolute;left:122px;bottom:128px;display:flex;gap:28px;align-items:center;font-family:var(--f-mono);font-size:16px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
-.s-room .aside i{width:6px;height:6px;transform:rotate(45deg);background:var(--gold-2);display:block}
-.s-room .kick{position:absolute;left:120px;top:110px}
+/* step cards (like the apartment walkthrough) */
+.cards-stack{position:absolute;left:max(var(--gut),env(safe-area-inset-left,0px));bottom:56px;z-index:3;width:min(440px,calc(100% - 40px))}
+.icard{position:absolute;left:0;bottom:0;width:100%;padding:24px 26px;opacity:0}
+.icard .lbl{opacity:.85}
+.icard h3{font-size:clamp(24px,2.2vw,32px);margin:12px 0 10px;letter-spacing:-.02em;line-height:1.1}
+.icard p{font-size:15px;line-height:1.5;opacity:.88}
+.icard .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.icard .row span{font-size:12px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.16)}
+.counter{position:absolute;right:max(var(--gut),env(safe-area-inset-right,0px));bottom:60px;z-index:3;font-size:13px;opacity:.85}
+.ch-title{position:absolute;left:max(var(--gut),env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 110px);z-index:3;max-width:820px}
+.ch-title h2{font-size:clamp(40px,5.6vw,92px);filter:drop-shadow(0 4px 26px rgba(0,0,0,.35))}
+.ch-title .lbl{display:block;margin-bottom:18px;opacity:.85}
 
-/* 05 view: letterbox film frame */
-.lb{position:absolute;left:0;right:0;height:120px;background:#000;transform-origin:center}
-.lb.t{top:0}.lb.b{bottom:0}
-.s-view .sub{position:absolute;left:0;right:0;bottom:170px;text-align:center}
-.s-view .sub p{font-family:var(--f-serif);font-style:italic;font-size:64px;line-height:1.1;color:var(--ink);text-shadow:0 2px 24px rgba(0,0,0,.6)}
-.s-view .sub .cap{margin-top:22px;display:block;color:var(--gold-1)}
-.s-view .tc{position:absolute;top:150px;right:130px;font-family:var(--f-mono);font-size:15px;letter-spacing:.2em;color:var(--mute)}
-.s-view .tc::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4a3d;margin-right:12px;vertical-align:1px;animation:rec 1.4s steps(2) infinite}
-@keyframes rec{50%{opacity:.2}}
+/* sunset quote */
+.quote{position:absolute;inset:auto 0 12vh 0;z-index:3;text-align:center;padding:0 var(--gut)}
+.quote p{font-family:var(--f-serif);font-style:italic;font-size:clamp(36px,5vw,84px);line-height:1.02;filter:drop-shadow(0 4px 24px rgba(0,0,0,.45))}
+.quote .lbl{display:block;margin-top:22px;opacity:.85}
 
-/* 07 plunge: heat / cold */
-.s-plunge .hc{position:absolute;left:110px;top:170px;font-family:var(--f-brand);font-size:230px;line-height:.86;letter-spacing:.02em}
-.s-plunge .hc .heat{background:linear-gradient(100deg,#FFE0B8,var(--ember) 45%,#C94A26);-webkit-background-clip:text;background-clip:text;color:transparent;display:block}
-.s-plunge .hc .cold{display:block}
-.s-plunge .hc .slash{display:block;width:520px;height:1px;margin:26px 0 30px;background:linear-gradient(90deg,var(--ember),var(--ice))}
-.s-plunge .line{position:absolute;left:122px;bottom:130px;font-family:var(--f-serif);font-style:italic;font-size:46px;color:var(--ink)}
+/* heat / cold */
+.hc{position:absolute;left:max(var(--gut),env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);z-index:3;font-size:clamp(80px,15vw,260px);font-weight:600;letter-spacing:-.06em;line-height:.82}
+.hc span{display:block}
+.hc .heat{background:linear-gradient(100deg,#FFE3C2,#FF9A5C 50%,#E2552E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hc .cold{background:linear-gradient(100deg,#F2FAFF,#9CD5F7 50%,#4E9AD6);-webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* 08 day: the sun's arc */
-.s-day h2{position:absolute;left:120px;top:110px;font-size:74px;width:1000px}
-.s-day .clock{position:absolute;right:120px;top:96px;font-size:190px;letter-spacing:-.02em;color:var(--ink)}
-.s-day svg.arc{position:absolute;left:120px;top:330px;width:1680px;height:300px;overflow:visible}
-.arc .path{fill:none;stroke:rgba(244,221,166,.35);stroke-width:1.5;stroke-dasharray:3 9}
-.arc .done{fill:none;stroke:url(#gSun);stroke-width:2.5}
-.arc .sun{fill:#FFE2B0;filter:url(#glow)}
-.steps5{position:absolute;left:120px;right:120px;bottom:140px;display:grid;grid-template-columns:repeat(5,1fr)}
-.steps5>div{padding:0 26px;border-left:1px solid rgba(255,255,255,.14);transition:opacity .5s}
-.steps5>div:first-child{padding-left:0;border-left:none}
-.steps5 .t{font-family:var(--f-mono);font-size:16px;letter-spacing:.12em;color:var(--dim);transition:color .5s}
-.steps5 h3{font-family:var(--f-brand);font-size:40px;margin:10px 0 10px;color:var(--mute);transition:color .5s}
-.steps5 p{font-size:20px;line-height:1.45;color:var(--dim);transition:color .5s}
-.steps5 .on .t{color:var(--gold-1)}.steps5 .on h3{color:var(--ink)}.steps5 .on p{color:var(--mute)}
+/* day */
+.clock{position:absolute;right:max(var(--gut),env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 96px);z-index:3;font-size:clamp(60px,10vw,170px);font-weight:300;letter-spacing:-.05em;text-shadow:0 4px 30px rgba(0,0,0,.4)}
+.dayline{position:absolute;left:max(var(--gut),env(safe-area-inset-left,0px));right:max(var(--gut),env(safe-area-inset-right,0px));bottom:52px;z-index:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.dayline>div{padding:18px 18px 0 0;border-top:1px solid rgba(255,255,255,.25);opacity:.38;transition:opacity .5s,border-color .5s}
+.dayline>div.on{opacity:1;border-color:var(--gold-2)}
+.dayline .t{font-family:var(--f-mono);font-size:12px;color:var(--gold-2)}
+.dayline h3{font-size:clamp(18px,1.6vw,26px);margin:8px 0 6px;letter-spacing:-.02em}
+.dayline p{font-size:13px;line-height:1.45;opacity:.85}
+@media (max-width:800px){.dayline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
 
-/* 09 platform: layer index */
-.s-layers h2{position:absolute;left:120px;top:110px;width:760px}
-.layers{position:absolute;right:120px;top:190px;width:640px}
-.layers>div{display:grid;grid-template-columns:150px 1fr;align-items:center;padding:26px 0;border-top:1px solid var(--line)}
-.layers>div:last-child{border-bottom:1px solid var(--line)}
-.layers .num{font-size:110px;color:transparent;-webkit-text-stroke:1.2px var(--gold-2)}
-.layers h3{font-family:var(--f-brand);font-size:36px;color:var(--ink)}
-.layers p{font-size:20px;color:var(--mute);margin-top:6px}
-.s-layers .meta{position:absolute;left:122px;bottom:130px;display:flex;gap:60px}
-.s-layers .meta div{font-size:22px;color:var(--ink)}
-.s-layers .meta .cap{display:block;margin-bottom:8px}
+/* light editorial sections (FIND style) */
+.light{background:var(--paper);color:var(--ink);position:relative}
+.dark{background:var(--night);color:#fff;position:relative}
+.sec{padding-block:clamp(90px,14vh,180px)}
+.eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:28px;color:var(--ink-2)}
+.dark .eyebrow{color:var(--fog)}
+.eyebrow::before{content:"";width:28px;height:1px;background:currentColor}
+.big{font-size:clamp(44px,7.2vw,124px);max-width:15ch}
+.big .mute{color:#A6ABB2}
+.dark .big .mute{color:#5d636b}
+.reveal-words .w{opacity:.14}
+.lead{font-size:clamp(17px,1.35vw,21px);line-height:1.55;color:var(--ink-2);max-width:58ch}
+.dark .lead{color:var(--fog)}
 
-/* 10 hull: blueprint */
-.s-blue::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(154,211,247,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(154,211,247,.07) 1px,transparent 1px),linear-gradient(rgba(154,211,247,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(154,211,247,.035) 1px,transparent 1px);background-size:160px 160px,160px 160px,32px 32px,32px 32px;mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,#000 40%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,#000 40%,transparent 100%)}
-.corner{position:absolute;width:40px;height:40px;border-color:rgba(154,211,247,.6);border-style:solid;border-width:0}
-.corner.tl{left:60px;top:60px;border-left-width:1px;border-top-width:1px}.corner.tr{right:60px;top:60px;border-right-width:1px;border-top-width:1px}
-.corner.bl{left:60px;bottom:60px;border-left-width:1px;border-bottom-width:1px}.corner.br{right:60px;bottom:60px;border-right-width:1px;border-bottom-width:1px}
-.s-blue .kick{color:var(--ice)}.s-blue .kick::after{background:linear-gradient(90deg,var(--ice-2),transparent)}
-.s-blue h2{position:absolute;left:120px;top:150px;width:900px;font-size:78px}
-.s-blue h2 em{color:var(--ice)}
-.sheet{position:absolute;left:120px;bottom:130px;width:700px;font-family:var(--f-mono);font-size:19px;letter-spacing:.04em}
-.sheet div{display:flex;align-items:baseline;gap:14px;padding:9px 0;color:var(--ink)}
-.sheet div span:first-child{color:var(--ice);text-transform:uppercase;letter-spacing:.2em;font-size:14px}
-.sheet div i{flex:1;border-bottom:1px dotted rgba(154,211,247,.45);transform:translateY(-4px)}
-.flowkey{position:absolute;right:120px;bottom:130px;display:grid;gap:12px;font-family:var(--f-mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
-.flowkey span{display:flex;align-items:center;gap:14px}
-.flowkey s{width:46px;height:3px;border-radius:3px;display:block;text-decoration:none}
-.dim-line{position:absolute;left:120px;top:96px;font-family:var(--f-mono);font-size:13px;letter-spacing:.2em;color:var(--ice);opacity:.8}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:clamp(60px,9vh,110px)}
+.tcard{display:flex;flex-direction:column;gap:18px}
+.tcard .ph{aspect-ratio:4/5;border-radius:18px;overflow:hidden;max-width:100%}
+.tcard .ph img{width:100%;height:100%;object-fit:cover;transform:scale(1.12)}
+.tcard .k{font-size:clamp(34px,3.4vw,56px);letter-spacing:-.04em;font-weight:500}
+.tcard p{font-size:15px;line-height:1.55;color:var(--ink-2);max-width:40ch}
+@media (max-width:860px){.trio{grid-template-columns:1fr}}
 
-/* 11 solar: energy ring */
-.s-solar .no{position:absolute;left:120px;top:150px;font-family:var(--f-brand);font-size:96px;line-height:1.04}
-.s-solar .no span{display:block}
-.s-solar .no span:nth-child(3){color:var(--gold-1)}
-.s-solar .body{position:absolute;left:122px;top:520px;width:640px}
-.s-solar .tags{position:absolute;left:122px;bottom:130px;font-family:var(--f-mono);font-size:15px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);display:flex;gap:22px;align-items:center}
-.s-solar .tags i{width:6px;height:6px;transform:rotate(45deg);background:var(--gold-2);display:block}
-.ring{position:absolute;right:150px;top:200px;width:620px;height:620px}
-.ring svg{width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
-.ring .base{fill:none;stroke:rgba(255,255,255,.08);stroke-width:2}
-.ring .have{fill:none;stroke:url(#gIce);stroke-width:4;stroke-linecap:round}
-.ring .need{fill:none;stroke:url(#gGold);stroke-width:14;stroke-linecap:round}
-.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.ring .c .num{font-size:170px}
-.ring .c .of{font-family:var(--f-serif);font-style:italic;font-size:40px;color:var(--ice);margin-top:-6px}
-.ring .c .cap{margin-top:16px}
+/* big interactive list (Buy / Sell / Rent style) */
+.biglist{margin-top:60px;border-top:1px solid var(--line-l)}
+.dark .biglist{border-color:var(--line-d)}
+.brow{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1.1fr) 60px;align-items:center;gap:24px;padding:26px 0;border-bottom:1px solid var(--line-l);cursor:default;position:relative}
+.dark .brow{border-color:var(--line-d)}
+.brow .n{font-family:var(--f-mono);font-size:13px;color:var(--ink-2)}
+.dark .brow .n{color:var(--fog)}
+.brow h3{font-size:clamp(38px,5vw,84px);letter-spacing:-.045em;transition:transform .6s cubic-bezier(.2,.7,.2,1),color .4s}
+.brow p{font-size:15px;line-height:1.55;color:var(--ink-2);opacity:.75;transition:opacity .4s}
+.dark .brow p{color:var(--fog)}
+.brow .arr{font-size:34px;justify-self:end;transition:transform .5s}
+.brow:hover h3{transform:translateX(18px);color:var(--gold)}
+.brow:hover p{opacity:1}
+.brow:hover .arr{transform:translateX(8px) rotate(-45deg)}
+@media (max-width:860px){.brow{grid-template-columns:50px 1fr;}.brow p{grid-column:2}.brow .arr{display:none}}
 
-/* 12 safety */
-.s-safe h2{position:absolute;left:120px;top:110px;width:1300px;font-size:78px}
-.icons3{position:absolute;left:120px;right:120px;bottom:150px;display:grid;grid-template-columns:repeat(3,1fr)}
-.icons3>div{padding:0 50px;border-left:1px solid var(--line)}
-.icons3>div:first-child{padding-left:0;border-left:none}
-.icons3 svg{width:84px;height:84px;stroke:var(--gold-1);fill:none;stroke-width:1.5}
-.icons3 h3{font-family:var(--f-brand);font-size:38px;margin:22px 0 14px;color:var(--ink)}
-.icons3 p{font-size:21px;line-height:1.5;color:var(--mute)}
-
-/* 13 market: price spectrum */
-.s-mkt h2{position:absolute;right:120px;top:110px;width:820px;text-align:right;font-size:72px}
-.s-mkt .kick{position:absolute;right:120px;top:70px;justify-content:flex-end}
-.spec{position:absolute;left:760px;right:120px;top:470px;height:330px}
-.spec .axis{position:absolute;left:0;right:0;bottom:40px;height:1px;background:rgba(255,255,255,.35)}
-.spec .tick{position:absolute;bottom:14px;font-family:var(--f-mono);font-size:14px;color:var(--dim);transform:translateX(-50%)}
-.spec .tick::before{content:"";position:absolute;left:50%;bottom:22px;width:1px;height:10px;background:rgba(255,255,255,.35)}
-.spec .rng{position:absolute;height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(174,185,196,.5),rgba(244,239,230,.9));transform-origin:left}
-.spec .rl{position:absolute;font-size:23px;text-shadow:0 1px 10px rgba(0,0,0,.8);color:var(--ink);white-space:nowrap}
-.spec .rl small{display:block;font-family:var(--f-mono);font-size:13px;color:var(--dim);letter-spacing:.06em;margin-top:4px}
-.spec .beam{position:absolute;bottom:40px;width:2px;height:290px;background:linear-gradient(0deg,var(--gold-1),rgba(244,221,166,0));transform-origin:bottom;box-shadow:0 0 24px rgba(244,221,166,.6)}
-.spec .us{position:absolute;bottom:250px;transform:translateX(-50%);text-align:center;width:300px}
-.spec .us img{width:58px;display:block;margin:0 auto 10px}
-.spec .us b{font-family:var(--f-brand);font-weight:400;font-size:30px;letter-spacing:.1em;color:var(--gold-1)}
-.spec .us small{display:block;font-family:var(--f-mono);font-size:13px;color:var(--mute);margin-top:6px}
-.s-mkt .who{position:absolute;left:760px;right:120px;bottom:140px;font-size:21px;color:var(--mute);line-height:1.6}
-.s-mkt .who b{color:var(--ink);font-weight:600}
-
-/* 14 model: a formula */
-.s-model h2{position:absolute;left:120px;top:110px;width:1300px;font-size:74px}
-.formula{position:absolute;left:120px;right:120px;display:flex;align-items:flex-end;gap:30px;flex-wrap:nowrap}
-.formula.f1{top:430px}.formula.f2{top:690px}
-.term{display:flex;flex-direction:column}
-.term .num{font-size:128px;color:var(--ink);white-space:nowrap}
-.term .cap{margin-top:12px;white-space:nowrap}
-.op{font-family:var(--f-serif);font-weight:300;font-size:90px;color:var(--gold-2);padding-bottom:42px}
-.term.res .num{font-size:150px}
-
-/* 15 financials: beams */
-.s-fin h2{position:absolute;left:120px;top:110px;width:1300px;font-size:74px}
-.trio-v{position:absolute;left:120px;top:400px;width:460px}
-.trio-v>div{padding:20px 0;border-top:1px solid var(--line)}
-.trio-v .num{font-size:96px}
-.trio-v p{font-size:19px;color:var(--mute);margin-top:6px}
-.beams{position:absolute;left:720px;right:120px;bottom:170px;height:470px;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;border-bottom:1px solid rgba(255,255,255,.35)}
-.beams>div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-.beams .bar{width:6px;border-radius:6px 6px 0 0;background:linear-gradient(0deg,rgba(174,185,196,.25),rgba(174,185,196,.85));transform-origin:bottom}
-.beams .base .bar{width:10px;background:linear-gradient(0deg,rgba(255,255,255,.3),#fff);box-shadow:0 0 30px rgba(255,255,255,.5)}
-.beams .up .bar{background:linear-gradient(0deg,rgba(207,166,97,.25),var(--gold-1));box-shadow:0 0 26px rgba(244,221,166,.35)}
-.beams .v{font-family:var(--f-serif);font-size:44px;color:var(--ink);margin-bottom:14px}
-.beams .base .v{color:#fff;font-weight:600}
-.beams .lab{position:absolute;top:100%;margin-top:16px;text-align:center;font-size:17px;color:var(--mute);width:220px}
-.beams .lab b{display:block;font-family:var(--f-mono);font-weight:400;color:var(--gold-1);font-size:14px;letter-spacing:.14em;margin-top:6px}
-
-/* 16 invest: donut */
-.s-inv h2{position:absolute;left:120px;top:110px;width:1100px;font-size:78px}
-.donut{position:absolute;right:170px;top:250px;width:560px;height:560px}
-.donut svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.donut circle{fill:none;stroke-width:38}
-.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.donut .c .num{font-size:140px}
-.donut .c .cap{margin-top:12px}
-.funds{position:absolute;right:780px;top:420px;width:470px;display:grid;gap:18px}
-.funds div{display:grid;grid-template-columns:14px 1fr auto;gap:16px;align-items:baseline;font-size:20px;color:var(--ink)}
-.funds s{width:10px;height:10px;border-radius:50%;display:block;text-decoration:none;transform:translateY(-2px)}
-.funds .mono{color:var(--mute);font-size:19px}
-.tranche{position:absolute;left:120px;bottom:150px;display:flex;align-items:flex-end;gap:40px}
-.tranche .t .num{font-size:110px}
-.tranche .t p{font-size:18px;color:var(--mute);max-width:330px;margin-top:8px}
-.tranche .gate{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:40px}
-.tranche .gate svg{width:42px;height:42px;stroke:var(--gold-1);fill:none;stroke-width:1.5}
-.tranche .gate .cap{color:var(--gold-1)}
-.tranche .gate i{width:2px;height:120px;background:linear-gradient(180deg,transparent,var(--gold-1),transparent)}
-
-/* 17 roadmap: a ruler */
-.s-road h2{position:absolute;left:120px;top:110px;width:1300px;font-size:78px}
-.ruler{position:absolute;left:120px;right:120px;top:560px;height:300px}
-.ruler .line{position:absolute;left:0;right:0;top:60px;height:1px;background:rgba(255,255,255,.4)}
-.ruler .m{position:absolute;top:30px;font-family:var(--f-mono);font-size:14px;color:var(--dim);transform:translateX(-50%)}
-.ruler .m::after{content:"";position:absolute;left:50%;top:24px;width:1px;height:12px;background:rgba(255,255,255,.4)}
-.ruler .seg{position:absolute;top:58px;height:5px;border-radius:5px;transform-origin:left}
-.ruler .lbl{position:absolute;top:100px}
-.ruler .lbl h3{font-family:var(--f-brand);font-size:40px;color:var(--ink)}
-.ruler .lbl p{font-size:19px;line-height:1.45;color:var(--mute);margin-top:8px;max-width:300px}
-.ruler .gate{position:absolute;top:-70px;bottom:-10px;width:2px;background:linear-gradient(180deg,transparent,var(--gold-1) 20%,var(--gold-1) 80%,transparent);box-shadow:0 0 22px rgba(244,221,166,.6);transform-origin:top}
-.ruler .gtext{position:absolute;top:-110px;transform:translateX(-50%);text-align:center;white-space:nowrap}
-.ruler .gtext b{font-family:var(--f-brand);font-weight:400;font-size:30px;color:var(--gold-1);letter-spacing:.08em}
-
-/* 18 risks */
-.s-risk h2{position:absolute;left:120px;top:110px;width:1300px;font-size:78px}
-.risks{position:absolute;left:120px;right:120px;bottom:120px;display:grid;grid-template-columns:1fr 1fr;column-gap:90px}
-.risks>div{display:grid;grid-template-columns:80px 1fr;padding:24px 0;border-top:1px solid rgba(255,255,255,.14)}
-.risks .num{font-size:62px;color:transparent;-webkit-text-stroke:1px var(--gold-2)}
-.risks h3{font-family:var(--f-brand);font-size:30px;color:var(--ink)}
-.risks p{font-size:19px;line-height:1.45;color:var(--mute);margin-top:8px}
-.risks p::before{content:"→ ";color:var(--ice)}
-
-/* 19 team */
-.s-team .kick{position:absolute;left:120px;top:110px}
-.s-team .name{position:absolute;left:116px;top:170px;font-family:var(--f-serif);font-style:italic;font-weight:500;font-size:130px;line-height:1}
-.s-team .role{position:absolute;left:122px;top:330px;font-family:var(--f-mono);font-size:16px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
-.s-team .txt{position:absolute;left:122px;top:410px;width:800px;display:grid;gap:22px}
-.s-team .txt p{font-size:23px;line-height:1.5;color:var(--mute)}
-.s-team .txt b{color:var(--ink);font-weight:600}
-.s-team .contact{position:absolute;left:122px;bottom:130px;display:flex;gap:70px}
-.s-team .contact span{display:block;font-family:var(--f-mono);font-size:26px;color:var(--ink);margin-top:8px;user-select:all}
-.s-team .thanks{position:absolute;right:120px;bottom:120px;text-align:right}
-.s-team .thanks img{width:150px;display:block;margin:0 0 20px auto}
-.s-team .thanks p{font-family:var(--f-serif);font-style:italic;font-size:120px;line-height:.9}
-
-/* chrome */
-.ui{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(22px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(22px,env(safe-area-inset-left,0px));pointer-events:none;z-index:5}
-.ui>*{pointer-events:auto}
-.prog{flex:1;height:1px;background:rgba(255,255,255,.16);max-width:560px;position:relative}
-.prog i{position:absolute;left:0;top:-1px;height:3px;width:100%;background:linear-gradient(90deg,var(--ice-2),var(--gold-1));transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.7,0,.2,1)}
-.ctrl{display:flex;gap:10px;align-items:center}
-.ctrl button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(244,221,166,.35);background:rgba(3,6,11,.6);color:var(--ink);font-size:16px;cursor:pointer;display:grid;place-items:center}
-.ctrl button:hover{border-color:var(--gold-1)}
-.ctrl button:focus-visible{outline:2px solid var(--gold-1);outline-offset:2px}
-.count{font-family:var(--f-mono);font-size:13px;letter-spacing:.18em;color:var(--mute);min-width:76px;text-align:center}
-.secname{font-family:var(--f-mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
-@media (max-width:640px){.secname{display:none}}
-
-/* intro */
-.intro{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center}
-.intro .in{display:flex;flex-direction:column;align-items:center;gap:34px}
-.intro img.m{width:min(180px,30vw)}
-.intro img.wd{width:min(620px,70vw)}
-.intro .sub{font-family:var(--f-mono);font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold-1)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (prefers-reduced-motion:reduce){.lbl3d i::after,.s-view .tc::before{animation:none}}
-
-/* steam drift between sections */
-#mist{position:fixed;inset:-20%;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(ellipse 40% 35% at 30% 45%,rgba(255,250,244,.9),rgba(255,250,244,0) 70%),radial-gradient(ellipse 45% 40% at 65% 55%,rgba(255,246,236,.85),rgba(255,246,236,0) 70%),radial-gradient(ellipse 60% 50% at 50% 50%,rgba(240,244,248,.6),rgba(240,244,248,0) 75%)}
-.s-view .sub{bottom:150px}
-
-/* film layer */
-#film{position:fixed;inset:-2%;overflow:hidden;background:#04070C;transform-origin:50% 50%}
-#film .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform-origin:50% 55%}
-#dim{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 90% 80% at 55% 45%,rgba(4,7,12,.38),rgba(4,7,12,.72))}
-.sc-full::before{background:none}
-/* blueprint drawing */
-.bp{position:absolute;overflow:visible}
-.bp *{fill:none;stroke:#9AD3F7;stroke-width:1.6;vector-effect:non-scaling-stroke}
-.bp .tl{fill:#BFE3FA;stroke:none;font-family:var(--f-mono);font-size:13px;letter-spacing:.12em}
-.bp .wl{stroke:rgba(154,211,247,.45);stroke-dasharray:6 8}
+/* blueprint */
+.bp-wrap{margin-top:50px;border-radius:24px;background:#0B1520;padding:clamp(20px,3vw,48px);position:relative;overflow:hidden}
+.bp-wrap::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(143,203,242,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(143,203,242,.08) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.bp{width:100%;height:auto;position:relative;overflow:visible}
+.bp *{fill:none;stroke:#8FCBF2;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.bp .tl{fill:#CFE9FA;stroke:none;font-family:var(--f-mono);font-size:13px;letter-spacing:.1em}
+.bp .wl{stroke:rgba(143,203,242,.45);stroke-dasharray:6 8}
 .bp .ht{stroke:rgba(255,155,94,.55);stroke-width:1}
-.bp .sauna{stroke:#FF9B5E}
-.bp .heater{fill:rgba(255,155,94,.35);stroke:#FF9B5E}
-.bp .hullp{fill:rgba(74,155,216,.08)}
-.bp .rib{stroke:rgba(154,211,247,.3)}
-.bp .batt{fill:rgba(83,224,210,.35);stroke:#53E0D2}
-.bp .fresh{fill:rgba(74,155,216,.3)}.bp .grey{fill:rgba(174,185,196,.22);stroke:#AEB9C4}.bp .black{fill:rgba(60,64,72,.6);stroke:#7D8A97}
-.bp .inv{fill:rgba(154,211,247,.18)}
-.bp .deck{fill:rgba(207,166,97,.35);stroke:#CFA661}.bp .tub{fill:rgba(83,224,210,.18)}
-.bp .roof{fill:rgba(154,211,247,.12)}.bp .pv{fill:rgba(74,155,216,.45);stroke:#9AD3F7}
-.bp .cab{fill:rgba(154,211,247,.05)}
-.bp .dim *{stroke:rgba(154,211,247,.5)}.bp .dim .tl{fill:#9AD3F7}
-.bp .flow{stroke-width:2.4;stroke-dasharray:10 12;opacity:0;animation:flow 1.2s linear infinite}
-.bp .f-sun{stroke:#F6C85F}.bp .f-heat{stroke:#9AD3F7}.bp .f-shore{stroke:#8FB4FF}
+.bp .sauna{stroke:#FF9B5E}.bp .heater{fill:rgba(255,155,94,.35);stroke:#FF9B5E}
+.bp .hullp{fill:rgba(74,155,216,.1)}.bp .rib{stroke:rgba(143,203,242,.3)}
+.bp .batt{fill:rgba(83,224,210,.4);stroke:#53E0D2}
+.bp .fresh{fill:rgba(74,155,216,.32)}.bp .grey{fill:rgba(174,185,196,.24);stroke:#AEB9C4}.bp .black{fill:rgba(60,64,72,.6);stroke:#7D8A97}
+.bp .inv{fill:rgba(143,203,242,.18)}.bp .deck{fill:rgba(216,176,106,.4);stroke:#D8B06A}.bp .tub{fill:rgba(83,224,210,.2)}
+.bp .roof{fill:rgba(143,203,242,.12)}.bp .pv{fill:rgba(74,155,216,.5)}.bp .cab{fill:rgba(143,203,242,.05)}
+.bp .flow{stroke-width:2.6;stroke-dasharray:10 12;animation:flow 1.2s linear infinite}
+.bp .f-sun{stroke:#F6C85F}.bp .f-heat{stroke:#8FCBF2}
 @keyframes flow{to{stroke-dashoffset:-44}}
-.bp g{transition:transform 1.6s cubic-bezier(.2,.7,.2,1) .5s,opacity 1s ease .4s}
-.s-layers .bp{left:90px;top:250px;width:1000px}
-.s-layers.active .g-roof{transform:translateY(-120px)}
-.s-layers.active .g-cabin{transform:translateY(-70px)}
-.s-layers.active .g-deck{transform:translateY(-28px)}
-.s-layers .flow,.s-layers .dim{display:none}
-.s-blue .bp{left:760px;top:260px;width:1060px}
-.s-blue.active .g-cabin,.s-blue.active .g-roof{opacity:.28}
-.s-blue.active .flow{opacity:1;transition:opacity 1s 1.6s}
-.s-blue .sheet{bottom:150px}
+.bp g{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:34px;border-top:1px solid var(--line-l)}
+.spec div{padding:22px 22px 0 0}
+.spec .lbl{color:var(--ink-2)}
+.spec b{display:block;font-size:clamp(20px,1.7vw,26px);font-weight:500;letter-spacing:-.02em;margin-top:10px;line-height:1.2}
+@media (max-width:860px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* cover: logo in the sky, title card centred like a film opening */
-.s-cover::before{background:linear-gradient(180deg,rgba(3,6,11,.35) 0%,transparent 26%,transparent 62%,rgba(3,6,11,.55) 100%)}
-.s-cover .mark{left:50%;top:44px;width:112px;margin-left:-56px}
-.s-cover .word{left:50%;top:172px;width:700px;margin-left:-350px;filter:drop-shadow(0 4px 24px rgba(0,0,0,.35))}
-.s-cover .tag{left:50%;top:auto;bottom:205px;width:1100px;margin-left:-550px;text-align:center;max-width:none;font-size:44px;text-shadow:0 2px 24px rgba(0,0,0,.55)}
-.s-cover .credits{left:50%;transform:translateX(-50%);bottom:130px;white-space:nowrap}
-.s-cover .fine{left:0;right:0;text-align:center;bottom:84px}
-.s-cover .hint{bottom:84px}
+/* huge numbers (watch-site style) */
+.num-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:40px;padding:clamp(50px,8vh,90px) 0;border-bottom:1px solid var(--line-d)}
+.num-row .n{font-size:clamp(90px,15vw,260px);font-weight:500;letter-spacing:-.065em;line-height:.8}
+.num-row .n.gold{background:linear-gradient(100deg,#FFF0CC,var(--gold) 50%,#9C7434);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num-row h3{font-size:clamp(26px,2.6vw,44px);letter-spacing:-.03em;line-height:1.05}
+.num-row p{font-size:15px;line-height:1.55;color:var(--fog);margin-top:14px;max-width:44ch}
+@media (max-width:860px){.num-row{grid-template-columns:1fr}}
+
+/* charts */
+.chart-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,5vw,90px);margin-top:70px}
+@media (max-width:960px){.chart-grid{grid-template-columns:1fr}}
+.ch h3{font-size:clamp(28px,2.6vw,42px);letter-spacing:-.03em}
+.ch .lbl{color:var(--fog);display:block;margin-bottom:14px}
+.ranges{margin-top:34px;display:grid;gap:22px}
+.rg{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:18px;align-items:center}
+.rg span{font-size:14px;color:var(--fog);line-height:1.3}
+.rg span b{display:block;color:#fff;font-weight:500;font-size:16px}
+.rg .tr{position:relative;height:10px;border-radius:10px;background:rgba(255,255,255,.08)}
+.rg .tr i{position:absolute;top:0;bottom:0;border-radius:10px;background:rgba(255,255,255,.55);transform-origin:left}
+.rg.us .tr i{background:linear-gradient(90deg,var(--gold),#FF9B5E);box-shadow:0 0 24px rgba(216,176,106,.7)}
+.axis{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:18px;font-family:var(--f-mono);font-size:11px;color:#7d848c}
+.axis div:last-child{display:flex;justify-content:space-between}
+.beams{height:340px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:14px;margin-top:40px;border-bottom:1px solid var(--line-d)}
+.beams div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:10px}
+.beams i{width:100%;max-width:64px;border-radius:12px 12px 0 0;background:rgba(255,255,255,.18);transform-origin:bottom}
+.beams .base i{background:#fff}
+.beams .up i{background:linear-gradient(0deg,rgba(216,176,106,.35),var(--gold))}
+.beams b{font-size:20px;font-weight:500;letter-spacing:-.02em}
+.blab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:12px;font-size:12px;color:var(--fog);text-align:center}
+.blab em{display:block;font-style:normal;font-family:var(--f-mono);color:var(--gold-2);margin-top:4px}
+
+/* invest */
+.ask{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(40px,6vw,100px);align-items:center;margin-top:60px}
+@media (max-width:960px){.ask{grid-template-columns:1fr}}
+.tranches{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:stretch}
+.tr-card{padding:28px;border-radius:22px;background:#fff;border:1px solid var(--line-l)}
+.tr-card.g{background:var(--ink);color:#fff}
+.tr-card .lbl{color:var(--ink-2)}
+.tr-card.g .lbl{color:var(--gold-2)}
+.tr-card b{display:block;font-size:clamp(44px,5vw,80px);font-weight:500;letter-spacing:-.05em;margin:12px 0}
+.tr-card p{font-size:14px;line-height:1.55;color:var(--ink-2)}
+.tr-card.g p{color:var(--fog)}
+.gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--ink-2)}
+.gate svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.5}
+@media (max-width:700px){.tranches{grid-template-columns:1fr}.gate{flex-direction:row}}
+.donut{position:relative;max-width:440px;width:100%;margin:0 auto;aspect-ratio:1/1}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:30}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut .c b{font-size:clamp(54px,6vw,96px);font-weight:500;letter-spacing:-.05em}
+.legend{display:grid;gap:12px;margin-top:30px}
+.legend div{display:grid;grid-template-columns:12px 1fr auto;gap:14px;align-items:baseline;font-size:15px}
+.legend s{width:10px;height:10px;border-radius:50%;display:block;text-decoration:none}
+
+/* roadmap: horizontal scroll */
+.road-pin{height:100svh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.road-track{display:flex;gap:24px;padding-left:max(var(--gut),env(safe-area-inset-left,0px));width:max-content;margin-top:50px}
+.rcard{width:min(420px,80vw);flex:none;border-radius:24px;padding:30px;background:#fff;border:1px solid var(--line-l);display:flex;flex-direction:column;gap:16px;min-height:360px}
+.rcard .lbl{color:var(--ink-2)}
+.rcard h3{font-size:clamp(36px,3.6vw,58px);letter-spacing:-.045em}
+.rcard p{font-size:15px;line-height:1.55;color:var(--ink-2)}
+.rcard.gate-card{background:var(--ink);color:#fff}
+.rcard.gate-card .lbl{color:var(--gold-2)}.rcard.gate-card p{color:var(--fog)}
+.rcard .bar{margin-top:auto;height:6px;border-radius:6px;background:rgba(12,14,17,.08);overflow:hidden}
+.rcard .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ice),var(--gold))}
+
+/* final */
+.contact{margin-top:auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:end}
+.contact .who h2{font-size:clamp(44px,6vw,100px)}
+.contact .who p{font-size:16px;line-height:1.55;opacity:.88;max-width:52ch;margin-top:18px}
+.contact .card{padding:26px;display:grid;gap:14px}
+.contact .card div{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:14px}
+.contact .card div:last-child{border-bottom:none;padding-bottom:0}
+.contact .card span.v{font-family:var(--f-mono);font-size:15px;user-select:all;word-break:break-all}
+.copy{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+@media (max-width:860px){.contact{grid-template-columns:1fr}}
+footer{background:var(--night);padding:60px 0 calc(30px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.giant{width:100%;opacity:.95}
+.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:30px;font-size:13px;color:#7d848c}
+
+/* word split */
+.w{display:inline-block}
+.mask .w{overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.mask .w>span{display:inline-block}
+.src{font-size:12px;color:#8a9097;margin-top:30px;max-width:90ch;line-height:1.5}
+.light .src{color:#80868d}
+
+/* presenter hint */
+.keys{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:8px}
+.keys button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,12,15,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;cursor:pointer}
+.progress{position:fixed;left:0;top:0;height:2px;width:100%;z-index:55;background:linear-gradient(90deg,var(--ice),var(--gold));transform-origin:left;transform:scaleX(0)}
+
+/* loader */
+.loader{position:fixed;inset:0;z-index:100;background:var(--night);display:grid;place-items:center}
+.loader .in{display:flex;flex-direction:column;align-items:center;gap:26px}
+.loader img.m{width:110px}
+.loader .bar{width:220px;height:1px;background:rgba(255,255,255,.15);overflow:hidden}
+.loader .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ice),var(--gold));transform-origin:left;transform:scaleX(0)}
+.loader .lbl{color:var(--fog)}
+@media (prefers-reduced-motion:reduce){.bp .flow{animation:none}}
 </style>
 
-<div id="film" aria-hidden="true"></div>
-<div id="dim" aria-hidden="true"></div>
-<div class="vignette" aria-hidden="true"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="gGold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8E6A32"/><stop offset=".45" stop-color="#F4DDA6"/><stop offset="1" stop-color="#CFA661"/></linearGradient>
-    <linearGradient id="gIce" x1="0" x2="1"><stop offset="0" stop-color="#4A9BD8"/><stop offset="1" stop-color="#D8F0FF"/></linearGradient>
-    <linearGradient id="gSun" x1="0" x2="1"><stop offset="0" stop-color="#9AD3F7"/><stop offset=".55" stop-color="#F4DDA6"/><stop offset="1" stop-color="#FF9B5E"/></linearGradient>
-    <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
-</svg>
+<div class="loader" id="loader"><div class="in"><img class="m" src="assets/logo-mark.png" alt=""><div class="bar"><i id="lbar"></i></div><span class="lbl" id="ltxt">Loading film 0%</span></div></div>
+<div class="progress" id="progress"></div>
 
-<main id="stage" aria-live="polite">
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="AQUAVAPOR"><img class="m" src="assets/logo-mark.png" alt=""><img class="w" src="assets/logo-word.png" alt="AQUAVAPOR"></a>
+    <nav class="links" aria-label="Sections"><a href="#inside">Experience</a><a href="#day">A day at sea</a><a href="#platform">Platform</a><a href="#numbers">Numbers</a><a href="#ask">Invest</a></nav>
+    <a class="pill" href="#contact">Contact</a>
+  </div>
+</header>
 
-  <!-- 01 -->
-  <section class="slide s-cover sc-l" data-clip="approach" data-from="0" data-t=".1" data-sec="The idea">
-    <h1 class="sr">AQUAVAPOR</h1>
-    <img class="mark a" src="assets/logo-mark.png" alt="">
-    <img class="word a" src="assets/logo-word.png" alt="AQUAVAPOR">
-    <p class="tag a">A private floating sauna <span>on the Dubai coast.</span> Sauna, cold plunge and open sea, for one group at a time.</p>
-    <div class="credits a"><span>Investor presentation</span><i></i><span>2026</span><i></i><span>Dmitrii Iurov, founder</span><i></i><span>Anchorage off JBR</span></div>
-    <p class="fine a">Figures are projections, not guarantees</p>
-    <div class="hint a">Next</div>
-  </section>
+<main id="top">
 
-  <!-- 02 -->
-  <section class="slide s-opp sc-b" data-clip="approach" data-t=".55" data-dim=".5" data-sec="The idea">
-    <p class="kick a abs" style="left:120px;top:70px">The opportunity</p>
-    <h2 class="split">Dubai loves saunas and yachts. <em>Nobody offers both.</em></h2>
+<!-- HERO -->
+<section class="chapter hero" id="ch-hero" data-steps="1">
+  <video id="v-hero" src="assets/film/approach.mp4" poster="assets/film/approach.jpg" muted playsinline preload="auto"></video>
+  <div class="shade t"></div><div class="shade b"></div>
+  <div class="over">
+    <div class="title">
+      <h1 class="mask" id="heroH">A private sauna <span class="serif">at sea</span></h1>
+      <p class="sub" id="heroSub">Sauna, cold plunge and open water off the Dubai coast, for one group at a time.</p>
+    </div>
+    <div class="stats glass" id="heroStats">
+      <div><b>2.5 h</b><span>private session</span></div>
+      <div><b>2–6</b><span>guests, one group</span></div>
+      <div><b>15 kW</b><span>electric sauna heater</span></div>
+      <div><b>~AED 1,900</b><span>per hour, 4 guests</span></div>
+    </div>
+  </div>
+  <span class="scroll-hint lbl">Scroll</span>
+</section>
+
+<!-- OPPORTUNITY -->
+<section class="light sec" id="opportunity">
+  <div class="wrap">
+    <p class="eyebrow lbl">The opportunity</p>
+    <h2 class="big reveal-words">Dubai loves saunas and yachts. <span class="mute">Nobody offers both.</span></h2>
     <div class="trio">
-      <div class="a"><p class="cap">On land</p><div class="big gold">AED 200–250</div><p>per person per hour at sauna and ice-bath studios, in shared spaces. Sauna culture is growing.</p></div>
-      <div class="a"><p class="cap">At sea</p><div class="big">No <i class="ital">sauna</i></div><p>Yacht charters sell the sea and privacy, but offer no sauna, cold plunge or spa host.</p></div>
-      <div class="a"><p class="cap">For VIP guests</p><div class="big">No <i class="ital">privacy</i></div><p>Hotel spas are public. High-profile guests want a space for their group alone.</p></div>
+      <div class="tcard"><div class="ph"><img src="assets/stills/sauna-view.jpg" alt="Sauna interior with the Dubai skyline through a panoramic window"></div><span class="k">AED 200–250</span><p>per person per hour at Dubai sauna and ice-bath studios, in shared spaces. Sauna culture is growing.</p></div>
+      <div class="tcard"><div class="ph"><img src="assets/stills/hero.jpg" alt="The floating sauna on turquoise water"></div><span class="k">No sauna at sea</span><p>Yacht charters sell the sea and privacy, but offer no sauna, cold plunge or spa host.</p></div>
+      <div class="tcard"><div class="ph"><img src="assets/stills/night.jpg" alt="The sauna glowing at night with the Dubai skyline"></div><span class="k">No privacy</span><p>Hotel spas are public. High-profile guests want a space for their group alone.</p></div>
     </div>
-    <p class="src a">Fresha sauna listings, Dubai (Nov 2026); GetMyBoat Dubai charter prices. Our desk search found no floating sauna operating in Dubai (Nov 2026).</p>
-  </section>
+    <p class="src">Fresha sauna listings, Dubai (Nov 2026); GetMyBoat Dubai charter prices. Our desk search found no floating sauna operating in Dubai (Nov 2026).</p>
+  </div>
+</section>
 
-  <!-- 03 -->
-  <section class="slide s-xp sc-l" data-clip="approach" data-t="1" data-dim=".45" data-sec="The experience">
-    <p class="kick a abs" style="left:120px;top:70px">The experience</p>
-    <h2 class="split">A private session <em>at sea</em></h2>
-    <svg class="route a" viewBox="0 0 120 600" aria-hidden="true"><path id="routePath" data-draw pathLength="1" d="M60 0 C 10 110, 110 200, 60 300 S 10 490, 60 600"/></svg>
-    <div class="stop a" data-k="0"><span class="n">01 · Pier</span><p>Boat transfer from the Dubai Marina pier</p></div>
-    <div class="stop a" data-k="1"><span class="n">02 · Heat</span><p>Finnish sauna with a panoramic skyline view</p></div>
-    <div class="stop a" data-k="2"><span class="n">03 · Cold</span><p>Cold plunge for contrast rounds</p></div>
-    <div class="stop a" data-k="3"><span class="n">04 · Rest</span><p>Shaded deck, air-conditioned lounge</p></div>
-    <div class="stop a" data-k="4"><span class="n">05 · Care</span><p>A trained host on board throughout</p></div>
-    <div class="stop a" data-k="5"><span class="n">06 · Extras</span><p>Spa master ritual, healthy food and drinks</p></div>
-    <div class="dur a"><div class="num gold"><span data-count="2.5" data-dec="1">2.5</span>h</div><span class="cap">2–6 guests · one group at a time</span></div>
-  </section>
+<!-- INSIDE: sauna walkthrough with cards -->
+<section class="chapter" id="inside" data-steps="3">
+  <video id="v-sauna" src="assets/film/sauna.mp4" poster="assets/film/sauna.jpg" muted playsinline preload="auto"></video>
+  <div class="shade t"></div><div class="shade b"></div>
+  <div class="ch-title"><span class="lbl">Step inside</span><h2 class="mask">Finnish heat, <span class="serif">the skyline in front of you</span></h2></div>
+  <div class="cards-stack">
+    <div class="icard glass"><span class="lbl">01 · The room</span><h3>A sauna with a panoramic window</h3><p>Benches for up to six guests face the Gulf and the skyline, ~15 m³ of cedar-lined heat.</p><div class="row"><span>~15 m³</span><span>Up to 6 guests</span></div></div>
+    <div class="icard glass"><span class="lbl">02 · The heat</span><h3>Electric heater, 15 kW</h3><p>No fuel and no chimney: the heater runs from the battery and the solar roof.</p><div class="row"><span>All-electric</span><span>Stone heater</span></div></div>
+    <div class="icard glass"><span class="lbl">03 · The privacy</span><h3>Mirror-tinted glass</h3><p>You see the city, the city doesn't see you. A spa master ritual is available as an add-on.</p><div class="row"><span>One group</span><span>Spa ritual · add-on</span></div></div>
+  </div>
+  <span class="counter mono" id="insideCount">01 / 03</span>
+</section>
 
-  <!-- 04 -->
-  <section class="slide s-room sc-bl" data-clip="sauna" data-from="0" data-t=".62" data-mist="1" data-sec="Inside the sauna">
-    <p class="kick a">Inside the sauna</p>
-    <h2 class="split">Finnish heat, <em>the skyline in front of you</em></h2>
-    <div class="aside a"><span>~15 m³ room</span><i></i><span>Up to 6 guests</span><i></i><span>Spa master ritual · add-on</span></div>
-  </section>
+<!-- SUNSET -->
+<section class="chapter" id="sunset" data-steps="1">
+  <video id="v-sunset" src="assets/film/sunset.mp4" poster="assets/film/sunset.jpg" muted playsinline preload="auto"></video>
+  <div class="shade b"></div>
+  <div class="quote"><p class="mask">Sunset over Dubai, from the top bench.</p><span class="lbl">One group · 2.5 hours · heat, cold plunge, open deck</span></div>
+</section>
 
-  <!-- 05 -->
-  <section class="slide s-view" data-clip="sunset" data-from="0" data-t="1" data-sec="Inside the sauna">
-    <div class="sub">
-      <p class="split">Sunset over Dubai, from the top bench.</p>
-      <span class="cap a">One group · 2.5 hours · heat, cold plunge, open deck</span>
-    </div>
-  </section>
+<!-- LOUNGE -->
+<section class="chapter" id="lounge" data-steps="2">
+  <video id="v-lounge" src="assets/film/lounge.mp4" poster="assets/film/lounge.jpg" muted playsinline preload="auto"></video>
+  <div class="shade t"></div><div class="shade b"></div>
+  <div class="ch-title"><span class="lbl">Rest between rounds</span><h2 class="mask">An air-conditioned <span class="serif">lounge on the water</span></h2></div>
+  <div class="cards-stack">
+    <div class="icard glass"><span class="lbl">Lounge</span><h3>Cool down, sea on three sides</h3><p>A sofa for the whole group, air-conditioning, healthy food and drinks served on board as an add-on.</p></div>
+    <div class="icard glass"><span class="lbl">Shower &amp; linen</span><h3>Rain shower, robes, fresh linen</h3><p>The host turns the cabin around in 30 minutes between groups.</p></div>
+  </div>
+</section>
 
-  <!-- 06 -->
-  <section class="slide s-room sc-bl" data-clip="lounge" data-from="0" data-t="1" data-mist="1" data-sec="Inside the cabin">
-    <p class="kick a">Rest area</p>
-    <h2 class="split">Cool down in an <em>air-conditioned lounge</em></h2>
-    <div class="aside a"><span>Host turns the cabin around in 30 minutes</span><i></i><span>Fresh linen for every group</span></div>
-  </section>
+<!-- PLUNGE -->
+<section class="chapter" id="plunge" data-steps="1">
+  <video id="v-plunge" src="assets/film/plunge.mp4" poster="assets/film/plunge.jpg" muted playsinline preload="auto"></video>
+  <div class="shade l"></div>
+  <div class="hc"><span class="heat">Heat.</span><span class="cold">Cold.</span></div>
+  <div class="cards-stack" style="left:auto;right:max(var(--gut),env(safe-area-inset-right,0px))"><div class="icard glass" style="opacity:1;position:relative"><span class="lbl">Cold plunge &amp; deck</span><h3>Contrast rounds under open sky</h3><p>Cold plunge steps from the sauna door, shaded loungers on teak, a boarding ladder and lifebuoys.</p></div></div>
+</section>
 
-  <!-- 07 -->
-  <section class="slide s-plunge sc-l" data-clip="plunge" data-from="0" data-t="1" data-sec="On deck">
-    <p class="kick a abs" style="left:120px;top:110px">Cold plunge and deck</p>
-    <div class="hc"><span class="heat a">HEAT</span><span class="slash a"></span><span class="cold ice a">COLD</span></div>
-    <p class="line a">Contrast rounds, under open sky.</p>
-  </section>
+<!-- DAY -->
+<section class="chapter" id="day" data-steps="5">
+  <video id="v-day" src="assets/film/day.mp4" poster="assets/film/day.jpg" muted playsinline preload="auto"></video>
+  <div class="shade t"></div><div class="shade b"></div>
+  <div class="ch-title"><span class="lbl">How a day works</span><h2 class="mask">Our workboat tows, shuttles <span class="serif">and stays close</span></h2></div>
+  <div class="clock mono" id="clock">06:30</div>
+  <div class="dayline" id="dayline">
+    <div><span class="t">06:30</span><h3>Prepare</h3><p>Safety checklist, pre-heat on shore power, linen and bar stocked</p></div>
+    <div><span class="t">07:00</span><h3>Tow out</h3><p>Low-speed tow to the approved anchorage off JBR</p></div>
+    <div><span class="t">08:30 · 11:30 · 14:30</span><h3>3 sessions</h3><p>Workboat swaps groups; cabin turned around in 30 min</p></div>
+    <div><span class="t">17:15</span><h3>Tow back</h3><p>Last guests ashore, navigation lights on</p></div>
+    <div><span class="t">18:15</span><h3>Service</h3><p>Recharge, pump-out, fresh water, waste offloaded</p></div>
+  </div>
+</section>
 
-  <!-- 08 -->
-  <section class="slide s-day sc-b" data-clip="day" data-from="0" data-t="1" data-restart data-sec="Operations">
-    <p class="kick a abs" style="left:120px;top:70px">How a day works</p>
-    <h2 class="split">Our own workboat tows, shuttles and <em>stays close</em></h2>
-    <div class="clock num a" id="clock">06:30</div>
-    <svg class="arc a" viewBox="0 0 1680 300" aria-hidden="true"><path class="path" id="sunArc" d="M0 290 Q 840 -230 1680 290"/><path class="done" id="sunDone" d="M0 290 Q 840 -230 1680 290"/><circle class="sun" id="sunDot" r="12" cx="0" cy="290"/></svg>
-    <div class="steps5">
-      <div class="a"><span class="t">06:30</span><h3>Prepare</h3><p>Safety checklist, pre-heat on shore power, linen and bar stocked</p></div>
-      <div class="a"><span class="t">07:00</span><h3>Tow out</h3><p>Low-speed tow to the approved anchorage off JBR; anchor ball up</p></div>
-      <div class="a"><span class="t">08:30 · 11:30 · 14:30</span><h3>3 sessions</h3><p>Workboat swaps groups; host turns the cabin around in 30 min</p></div>
-      <div class="a"><span class="t">17:15</span><h3>Tow back</h3><p>Last guests ashore, navigation lights on</p></div>
-      <div class="a"><span class="t">18:15</span><h3>Service</h3><p>Recharge, pump-out, fresh water, waste offloaded at the marina</p></div>
-    </div>
-    <p class="src a" style="bottom:46px">A host is on board whenever guests are aboard. Plan B: if sea operation is not permitted, the platform runs moored at its berth.</p>
-  </section>
-
-  <!-- 09 -->
-  <section class="slide s-layers sc-full" data-clip="approach" data-t="1" data-dim="1" data-sec="Engineering">
-    <p class="kick a abs" style="left:120px;top:70px">The platform</p>
-    <h2 class="split">Built in <em>four layers</em></h2>
-    <svg class="bp a" viewBox="0 0 1200 520" aria-hidden="true">
-  <defs><pattern id="hatchA" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="ht"/></pattern></defs>
-  <line class="wl" x1="0" y1="392" x2="1200" y2="392"/><text class="tl" x="1132" y="384">WL</text>
-  <g class="g-hull"><path class="hullp" data-draw pathLength="1" d="M66 330 H1124 L1132 342 Q1132 392 1082 410 H142 Q82 402 62 352 Z"/><line class="rib" x1="160" y1="340" x2="160" y2="402"/><line class="rib" x1="240" y1="340" x2="240" y2="402"/><line class="rib" x1="320" y1="340" x2="320" y2="402"/><line class="rib" x1="400" y1="340" x2="400" y2="402"/><line class="rib" x1="480" y1="340" x2="480" y2="402"/><line class="rib" x1="560" y1="340" x2="560" y2="402"/><line class="rib" x1="640" y1="340" x2="640" y2="402"/><line class="rib" x1="720" y1="340" x2="720" y2="402"/><line class="rib" x1="800" y1="340" x2="800" y2="402"/><line class="rib" x1="880" y1="340" x2="880" y2="402"/><line class="rib" x1="960" y1="340" x2="960" y2="402"/><line class="rib" x1="1040" y1="340" x2="1040" y2="402"/>
-    <rect class="tank fresh" x="150" y="348" width="140" height="40" rx="6"/><text class="tl" x="160" y="373">FRESH 1,000 L</text>
-    <rect class="tank grey" x="300" y="348" width="120" height="40" rx="6"/><text class="tl" x="308" y="373">GREY 1,000 L</text>
-    <rect class="batt" x="440" y="350" width="17" height="32" rx="2"/><rect class="batt" x="461" y="350" width="17" height="32" rx="2"/><rect class="batt" x="482" y="350" width="17" height="32" rx="2"/><rect class="batt" x="503" y="350" width="17" height="32" rx="2"/><rect class="batt" x="524" y="350" width="17" height="32" rx="2"/><rect class="batt" x="545" y="350" width="17" height="32" rx="2"/><rect class="batt" x="566" y="350" width="17" height="32" rx="2"/><rect class="batt" x="587" y="350" width="17" height="32" rx="2"/><rect class="batt" x="608" y="350" width="17" height="32" rx="2"/><rect class="batt" x="629" y="350" width="17" height="32" rx="2"/><text class="tl" x="446" y="400">LiFePO4 · 100 kWh</text>
-    <rect class="tank black" x="960" y="350" width="80" height="36" rx="6"/><text class="tl" x="964" y="373">BLACK 200</text>
-    <rect class="inv" x="700" y="352" width="46" height="30" rx="3"/><text class="tl" x="694" y="400">INVERTER</text></g>
-  <g class="g-deck"><rect class="deck" x="62" y="320" width="1074" height="10"/><rect class="tub" x="968" y="284" width="104" height="36" rx="10"/><path d="M890 316 L960 316 M890 316 L872 300"/><text class="tl" x="972" y="276">COLD PLUNGE</text></g>
-  <g class="g-cabin"><rect class="cab" x="90" y="150" width="770" height="170"/><line x1="270" y1="150" x2="270" y2="320"/><line x1="450" y1="150" x2="450" y2="320"/><line x1="640" y1="150" x2="640" y2="320"/><rect x="640" y="150" width="220" height="170" fill="url(#hatchA)" class="sauna"/>
-    <text class="tl" x="150" y="240">LOUNGE</text><text class="tl" x="330" y="240">CHANGING</text><text class="tl" x="500" y="240">SHOWER</text><text class="tl" x="700" y="240">SAUNA</text>
-    <rect class="heater" x="810" y="270" width="26" height="50" rx="3"/></g>
-  <g class="g-roof"><rect class="roof" x="70" y="136" width="830" height="14"/><rect class="pv" x="78" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="146" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="214" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="282" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="350" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="418" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="486" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="554" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="622" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="690" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="758" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="826" y="124" width="62" height="11" rx="1.5"/><path d="M900 150 L1112 168 M1112 168 V320"/></g>
-  <path class="flow f-sun" d="M820 130 V110 H1150 V350 L748 366"/><path class="flow f-heat" d="M700 366 H660 V300 L823 300"/><path class="flow f-shore" d="M1180 356 H1132"/>
-  <g class="dim"><line x1="62" y1="470" x2="1132" y2="470"/><line x1="62" y1="460" x2="62" y2="480"/><line x1="1132" y1="460" x2="1132" y2="480"/><text class="tl" x="560" y="500">12.0 m · beam 4.2 m</text></g>
-</svg>
-    <div class="layers">
-      <div class="a"><span class="num">04</span><div><h3>Roof</h3><p>~5 kW solar array, no chimney</p></div></div>
-      <div class="a"><span class="num">03</span><div><h3>Cabin</h3><p>Sauna, rain shower, air-conditioned lounge</p></div></div>
-      <div class="a"><span class="num">02</span><div><h3>Deck</h3><p>Teak, cold plunge, shaded loungers</p></div></div>
-      <div class="a"><span class="num">01</span><div><h3>Hull</h3><p>Aluminium 5083 catamaran, 12 × 4.2 m</p></div></div>
-    </div>
-    <div class="meta a"><div><span class="cap">Capacity</span>6 guests + 1 host</div><div><span class="cap">Heater</span>Electric 15 kW, ~15 m³ room</div></div>
-    <p class="src a" style="left:auto;right:120px;width:640px">Estimates; hull, draft and stability to be confirmed by a naval architect.</p>
-  </section>
-
-  <!-- 10 -->
-  <section class="slide s-blue sc-full" data-clip="approach" data-t="1" data-dim="1" data-sec="Engineering">
-    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-    <p class="dim-line a">SECTION A–A · SIDE ELEVATION · NOT TO SCALE</p>
-    <p class="kick a abs" style="left:120px;top:110px">Inside the hull</p>
-    <h2 class="split">Everything the guests <em>never see</em></h2>
-    <svg class="bp a" viewBox="0 0 1200 520" aria-hidden="true">
-  <defs><pattern id="hatchB" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="ht"/></pattern></defs>
-  <line class="wl" x1="0" y1="392" x2="1200" y2="392"/><text class="tl" x="1132" y="384">WL</text>
-  <g class="g-hull"><path class="hullp" data-draw pathLength="1" d="M66 330 H1124 L1132 342 Q1132 392 1082 410 H142 Q82 402 62 352 Z"/><line class="rib" x1="160" y1="340" x2="160" y2="402"/><line class="rib" x1="240" y1="340" x2="240" y2="402"/><line class="rib" x1="320" y1="340" x2="320" y2="402"/><line class="rib" x1="400" y1="340" x2="400" y2="402"/><line class="rib" x1="480" y1="340" x2="480" y2="402"/><line class="rib" x1="560" y1="340" x2="560" y2="402"/><line class="rib" x1="640" y1="340" x2="640" y2="402"/><line class="rib" x1="720" y1="340" x2="720" y2="402"/><line class="rib" x1="800" y1="340" x2="800" y2="402"/><line class="rib" x1="880" y1="340" x2="880" y2="402"/><line class="rib" x1="960" y1="340" x2="960" y2="402"/><line class="rib" x1="1040" y1="340" x2="1040" y2="402"/>
-    <rect class="tank fresh" x="150" y="348" width="140" height="40" rx="6"/><text class="tl" x="160" y="373">FRESH 1,000 L</text>
-    <rect class="tank grey" x="300" y="348" width="120" height="40" rx="6"/><text class="tl" x="308" y="373">GREY 1,000 L</text>
-    <rect class="batt" x="440" y="350" width="17" height="32" rx="2"/><rect class="batt" x="461" y="350" width="17" height="32" rx="2"/><rect class="batt" x="482" y="350" width="17" height="32" rx="2"/><rect class="batt" x="503" y="350" width="17" height="32" rx="2"/><rect class="batt" x="524" y="350" width="17" height="32" rx="2"/><rect class="batt" x="545" y="350" width="17" height="32" rx="2"/><rect class="batt" x="566" y="350" width="17" height="32" rx="2"/><rect class="batt" x="587" y="350" width="17" height="32" rx="2"/><rect class="batt" x="608" y="350" width="17" height="32" rx="2"/><rect class="batt" x="629" y="350" width="17" height="32" rx="2"/><text class="tl" x="446" y="400">LiFePO4 · 100 kWh</text>
-    <rect class="tank black" x="960" y="350" width="80" height="36" rx="6"/><text class="tl" x="964" y="373">BLACK 200</text>
-    <rect class="inv" x="700" y="352" width="46" height="30" rx="3"/><text class="tl" x="694" y="400">INVERTER</text></g>
-  <g class="g-deck"><rect class="deck" x="62" y="320" width="1074" height="10"/><rect class="tub" x="968" y="284" width="104" height="36" rx="10"/><path d="M890 316 L960 316 M890 316 L872 300"/><text class="tl" x="972" y="276">COLD PLUNGE</text></g>
-  <g class="g-cabin"><rect class="cab" x="90" y="150" width="770" height="170"/><line x1="270" y1="150" x2="270" y2="320"/><line x1="450" y1="150" x2="450" y2="320"/><line x1="640" y1="150" x2="640" y2="320"/><rect x="640" y="150" width="220" height="170" fill="url(#hatchB)" class="sauna"/>
-    <text class="tl" x="150" y="240">LOUNGE</text><text class="tl" x="330" y="240">CHANGING</text><text class="tl" x="500" y="240">SHOWER</text><text class="tl" x="700" y="240">SAUNA</text>
-    <rect class="heater" x="810" y="270" width="26" height="50" rx="3"/></g>
-  <g class="g-roof"><rect class="roof" x="70" y="136" width="830" height="14"/><rect class="pv" x="78" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="146" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="214" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="282" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="350" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="418" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="486" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="554" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="622" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="690" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="758" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="826" y="124" width="62" height="11" rx="1.5"/><path d="M900 150 L1112 168 M1112 168 V320"/></g>
-  <path class="flow f-sun" d="M820 130 V110 H1150 V350 L748 366"/><path class="flow f-heat" d="M700 366 H660 V300 L823 300"/><path class="flow f-shore" d="M1180 356 H1132"/>
-  <g class="dim"><line x1="62" y1="470" x2="1132" y2="470"/><line x1="62" y1="460" x2="62" y2="480"/><line x1="1132" y1="460" x2="1132" y2="480"/><text class="tl" x="560" y="500">12.0 m · beam 4.2 m</text></g>
-</svg>
-    <div class="sheet a">
-      <div><span>Battery</span><i></i><span>100 kWh LiFePO4, 90% usable</span></div>
-      <div><span>Water</span><i></i><span>1,000 L fresh · 1,000 L grey · 200 L black</span></div>
-      <div><span>Discharge</span><i></i><span>Zero, pumped out nightly</span></div>
-      <div><span>Charging</span><i></i><span>Overnight, 63 A shore power</span></div>
-    </div>
-    <div class="flowkey a"><span><s style="background:#F6C85F"></s>Solar to battery</span><span><s style="background:#9AD3F7"></s>Battery to heater</span><span><s style="background:#8FB4FF;opacity:.7"></s>Shore power</span></div>
-  </section>
-
-  <!-- 11 -->
-  <section class="slide s-solar sc-l" data-clip="plunge" data-t="0" data-dim=".55" data-sec="Engineering">
-    <p class="kick a abs" style="left:120px;top:90px">All-electric</p>
-    <div class="no"><span class="a">No fuel.</span><span class="a">No exhaust.</span><span class="a">No chimney.</span></div>
-    <p class="body a">The heater, air-conditioning, cold plunge and lights all run on electricity: <b>~5 kW of solar on the roof</b> and a <b>100 kWh battery</b>, topped up overnight from shore power.</p>
-    <div class="ring a">
-      <svg viewBox="0 0 620 620" aria-hidden="true"><circle class="base" cx="310" cy="310" r="296"/><circle class="have" data-draw pathLength="1" cx="310" cy="310" r="296"/><circle class="base" cx="310" cy="310" r="262"/><circle class="need" data-draw data-frac=".887" pathLength="1" cx="310" cy="310" r="262"/></svg>
-      <div class="c"><span class="num gold"><span data-count="102">102</span></span><span class="of">of ~115 kWh a day</span><span class="cap">Demand · available</span></div>
-    </div>
-    <div class="tags a"><span>~5 kW solar</span><i></i><span>Zero discharge</span><i></i><span>Estimates</span></div>
-  </section>
-
-  <!-- 12 -->
-  <section class="slide s-safe sc-b" data-clip="approach" data-t=".5" data-dim=".35" data-sec="Operations">
-    <p class="kick a abs" style="left:120px;top:70px">Safety and permits</p>
-    <h2 class="split">Licensed by the Dubai Maritime Authority <em>before the first guest</em></h2>
-    <div class="icons3">
-      <div class="a"><svg viewBox="0 0 84 84" aria-hidden="true"><circle data-draw pathLength="1" cx="42" cy="42" r="34"/><circle data-draw pathLength="1" cx="42" cy="42" r="16"/><path data-draw pathLength="1" d="M18 18 L30 30 M66 18 L54 30 M18 66 L30 54 M66 66 L54 54"/></svg><h3>Host always aboard</h3><p>10 lifejackets, 2 lifebuoys, fire suppression, defibrillator, VHF radio, COLREGs lights and anchor ball.</p></div>
-      <div class="a"><svg viewBox="0 0 84 84" aria-hidden="true"><path data-draw pathLength="1" d="M18 8 H54 L66 20 V76 H18 Z M28 30 H56 M28 40 H56 M28 50 H44"/><circle data-draw pathLength="1" cx="54" cy="62" r="9"/></svg><h3>DMA + Civil Defence</h3><p>DMA design review, vessel registration and licence; permit for the day anchorage and towing; berth contract.</p></div>
-      <div class="a"><svg viewBox="0 0 84 84" aria-hidden="true"><path data-draw pathLength="1" d="M42 6 L72 18 V40 C72 60 58 72 42 78 C26 72 12 60 12 40 V18 Z M28 42 L38 52 L58 30"/></svg><h3>Insured from day one</h3><p>Hull &amp; machinery and third-party liability before launch. No alcohol before rounds; round time limits.</p></div>
-    </div>
-    <p class="src a">Federal Decree-Law 43/2023; Dubai Law 11/2010 and its bylaw (Exec. Council Res. 11/2013); DMA Admin. Res. 5/2024 and 1/2025. To be confirmed by a UAE lawyer.</p>
-  </section>
-
-  <!-- 13 -->
-  <section class="slide s-mkt sc-r" data-clip="sunset" data-t=".85" data-dim="1" data-sec="The business">
-    <p class="kick a">Market and pricing</p>
-    <h2 class="split">Priced like a yacht charter, <em>with the spa included</em></h2>
-    <div class="spec a">
-      <div class="rl" style="left:83px;bottom:232px">Sauna + ice studio<small>AED 200–250 / person</small></div><i class="rng" data-bar style="left:83px;width:21px;bottom:220px"></i>
-      <div class="rl" style="left:166px;bottom:162px">Small yacht with captain<small>AED 400–900</small></div><i class="rng" data-bar style="left:166px;width:208px;bottom:150px"></i>
-      <div class="rl" style="left:416px;bottom:92px">Mid-size yacht, 50–70 ft<small>AED 1,000–2,500</small></div><i class="rng" data-bar style="left:416px;width:624px;bottom:80px"></i>
-      <i class="beam" data-barv style="left:790px;height:190px"></i>
-      <div class="us" style="left:790px;bottom:236px"><img src="assets/logo-mark.png" alt=""><b>AQUAVAPOR</b><small>~AED 1,900 / h · 4 guests</small></div>
-      <i class="axis"></i>
-      <span class="tick" style="left:0">0</span><span class="tick" style="left:208px">500</span><span class="tick" style="left:416px">1,000</span><span class="tick" style="left:624px">1,500</span><span class="tick" style="left:832px">2,000</span><span class="tick" style="left:1040px">2,500 AED/h</span>
-    </div>
-    <p class="who a"><b>Who books:</b> affluent residents and couples, 5-star hotel guests via concierges, yacht-charter groups adding a stop, small corporate teams.</p>
-    <p class="src a" style="left:760px">Fresha (sauna studios, Dubai); GetMyBoat (Dubai charter price guide), checked Nov 2026. Studio price is per person.</p>
-  </section>
-
-  <!-- 14 -->
-  <section class="slide s-model sc-full" data-clip="lounge" data-t=".5" data-dim="1" data-sec="The business">
-    <p class="kick a abs" style="left:120px;top:70px">Business model</p>
-    <h2 class="split">Revenue comes from private sessions, <em>priced per guest-hour</em></h2>
-    <div class="formula f1">
-      <div class="term a"><span class="num">$130</span><span class="cap">per guest-hour</span></div><span class="op a">×</span>
-      <div class="term a"><span class="num">4</span><span class="cap">guests</span></div><span class="op a">×</span>
-      <div class="term a"><span class="num">2.5 h</span><span class="cap">session</span></div><span class="op a">+</span>
-      <div class="term a"><span class="num">$150</span><span class="cap">add-ons</span></div><span class="op a">=</span>
-      <div class="term res a"><span class="num gold"><span data-count="1450" data-prefix="$" data-sep="1">$1,450</span></span><span class="cap">average session</span></div>
-    </div>
-    <div class="formula f2">
-      <div class="term a"><span class="num">3 × 26</span><span class="cap">sessions a day × days a month</span></div><span class="op a">×</span>
-      <div class="term a"><span class="num">50<span class="ital" style="font-size:.5em"> / </span>20%</span><span class="cap">slots sold Oct–Apr / May–Sep</span></div><span class="op a">→</span>
-      <div class="term a"><span class="num"><span data-count="351">351</span></span><span class="cap">sessions a year</span></div><span class="op a">→</span>
-      <div class="term res a"><span class="num gold">$509k</span><span class="cap">revenue, steady state</span></div>
-    </div>
-    <p class="src a">Half of bookings come through hotel concierges and yacht brokers at 15% commission, included with card fees, linen, consumables and spa-master fee. Utilization is a hypothesis to test with pre-sales before the hull is ordered.</p>
-  </section>
-
-  <!-- 15 -->
-  <section class="slide s-fin sc-full" data-clip="approach" data-t="1" data-dim="1" data-sec="The business">
-    <p class="kick a abs" style="left:120px;top:70px">Financials</p>
-    <h2 class="split">Base case: <em>USD 164k EBITDA</em> a year from year 2</h2>
-    <div class="trio-v">
-      <div class="a"><span class="num"><span data-count="357" data-prefix="$" data-suffix="k">$357k</span></span><p>Year 1 revenue (ramp-up), EBITDA USD 38k</p></div>
-      <div class="a"><span class="num gold"><span data-count="509" data-prefix="$" data-suffix="k">$509k</span></span><p>Year 2+ revenue, EBITDA USD 164k (32%)</p></div>
-      <div class="a"><span class="num"><span data-count="3.2" data-dec="1" data-suffix=" yrs">3.2 yrs</span></span><p>Payback after launch, on USD 400k</p></div>
-    </div>
-    <div class="beams a">
-      <div><span class="v">$25k</span><i class="bar" data-barv style="height:25px"></i><span class="lab">Conservative<b>15.7 yrs</b></span></div>
-      <div><span class="v">$69k</span><i class="bar" data-barv style="height:70px"></i><span class="lab">Original $100 price<b>5.8 yrs</b></span></div>
-      <div class="base"><span class="v">$164k</span><i class="bar" data-barv style="height:167px"></i><span class="lab">Base<b>2.4 yrs</b></span></div>
-      <div class="up"><span class="v">$304k</span><i class="bar" data-barv style="height:309px"></i><span class="lab">Base + sunset slot<b>1.3 yrs</b></span></div>
-      <div class="up"><span class="v">$393k</span><i class="bar" data-barv style="height:400px"></i><span class="lab">Optimistic<b>1.0 yr</b></span></div>
-    </div>
-    <p class="src a">Steady-state EBITDA per scenario; payback = USD 400k ÷ EBITDA. Corporate tax 0% under UAE Small Business Relief (revenue under AED 3M, to 2029).</p>
-  </section>
-
-  <!-- 16 -->
-  <section class="slide s-inv sc-full" data-clip="sunset" data-t="1" data-dim="1" data-sec="The ask">
-    <p class="kick a abs" style="left:120px;top:70px">The ask</p>
-    <h2 class="split">USD 400,000, <em>released at milestones</em></h2>
-    <div class="funds a">
-      <div><s style="background:#E9C98A"></s>Platform build incl. 10% contingency<span class="mono">282,000</span></div>
-      <div><s style="background:#9AD3F7"></s>Workboat (tow + shuttle)<span class="mono">50,000</span></div>
-      <div><s style="background:#FF9B5E"></s>Pre-opening: company, permits, berth, insurance, launch<span class="mono">40,000</span></div>
-      <div><s style="background:#7D8A97"></s>Working-capital reserve<span class="mono">28,000</span></div>
-    </div>
-    <div class="donut a">
-      <svg viewBox="0 0 560 560" aria-hidden="true">
-        <circle cx="280" cy="280" r="240" stroke="rgba(255,255,255,.06)"/>
-        <circle cx="280" cy="280" r="240" stroke="#E9C98A" pathLength="1000" stroke-dasharray="699 1000" stroke-dashoffset="0"/>
-        <circle cx="280" cy="280" r="240" stroke="#9AD3F7" pathLength="1000" stroke-dasharray="119 1000" stroke-dashoffset="-705"/>
-        <circle cx="280" cy="280" r="240" stroke="#FF9B5E" pathLength="1000" stroke-dasharray="94 1000" stroke-dashoffset="-830"/>
-        <circle cx="280" cy="280" r="240" stroke="#7D8A97" pathLength="1000" stroke-dasharray="64 1000" stroke-dashoffset="-930"/>
+<!-- PLATFORM -->
+<section class="light sec" id="platform">
+  <div class="wrap">
+    <p class="eyebrow lbl">The platform</p>
+    <h2 class="big reveal-words">Built in four layers. <span class="mute">Engineered for a full day on one charge.</span></h2>
+    <div class="bp-wrap">
+      <svg class="bp" id="bp" viewBox="0 0 1200 520" aria-label="Side elevation of the platform: solar roof, cabin with lounge, changing room, shower and sauna, teak deck with cold plunge, and an aluminium hull holding the battery and water tanks">
+        <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" class="ht"/></pattern></defs>
+        <line class="wl" x1="0" y1="392" x2="1200" y2="392"/><text class="tl" x="1136" y="384">WL</text>
+        <g class="g-hull"><path class="hullp" d="M66 330 H1124 L1132 342 Q1132 392 1082 410 H142 Q82 402 62 352 Z"/>
+          <line class="rib" x1="160" y1="340" x2="160" y2="402"/><line class="rib" x1="240" y1="340" x2="240" y2="402"/><line class="rib" x1="320" y1="340" x2="320" y2="402"/><line class="rib" x1="400" y1="340" x2="400" y2="402"/><line class="rib" x1="480" y1="340" x2="480" y2="402"/><line class="rib" x1="560" y1="340" x2="560" y2="402"/><line class="rib" x1="640" y1="340" x2="640" y2="402"/><line class="rib" x1="720" y1="340" x2="720" y2="402"/><line class="rib" x1="800" y1="340" x2="800" y2="402"/><line class="rib" x1="880" y1="340" x2="880" y2="402"/><line class="rib" x1="960" y1="340" x2="960" y2="402"/><line class="rib" x1="1040" y1="340" x2="1040" y2="402"/>
+          <rect class="fresh" x="150" y="348" width="140" height="40" rx="6"/><text class="tl" x="160" y="373">FRESH 1,000 L</text>
+          <rect class="grey" x="300" y="348" width="120" height="40" rx="6"/><text class="tl" x="308" y="373">GREY 1,000 L</text>
+          <rect class="batt" x="440" y="350" width="17" height="32" rx="2"/><rect class="batt" x="461" y="350" width="17" height="32" rx="2"/><rect class="batt" x="482" y="350" width="17" height="32" rx="2"/><rect class="batt" x="503" y="350" width="17" height="32" rx="2"/><rect class="batt" x="524" y="350" width="17" height="32" rx="2"/><rect class="batt" x="545" y="350" width="17" height="32" rx="2"/><rect class="batt" x="566" y="350" width="17" height="32" rx="2"/><rect class="batt" x="587" y="350" width="17" height="32" rx="2"/><rect class="batt" x="608" y="350" width="17" height="32" rx="2"/><rect class="batt" x="629" y="350" width="17" height="32" rx="2"/>
+          <text class="tl" x="446" y="400">LiFePO4 · 100 kWh</text>
+          <rect class="black" x="960" y="350" width="80" height="36" rx="6"/><text class="tl" x="966" y="373">BLACK 200</text>
+          <rect class="inv" x="700" y="352" width="46" height="30" rx="3"/><text class="tl" x="692" y="400">INVERTER</text></g>
+        <g class="g-deck"><rect class="deck" x="62" y="320" width="1074" height="10"/><rect class="tub" x="968" y="284" width="104" height="36" rx="10"/><text class="tl" x="972" y="276">COLD PLUNGE</text></g>
+        <g class="g-cabin"><rect class="cab" x="90" y="150" width="770" height="170"/><line x1="270" y1="150" x2="270" y2="320"/><line x1="450" y1="150" x2="450" y2="320"/><line x1="640" y1="150" x2="640" y2="320"/><rect x="640" y="150" width="220" height="170" fill="url(#hatch)" class="sauna"/>
+          <text class="tl" x="150" y="240">LOUNGE</text><text class="tl" x="320" y="240">CHANGING</text><text class="tl" x="500" y="240">SHOWER</text><text class="tl" x="705" y="240">SAUNA</text><rect class="heater" x="810" y="270" width="26" height="50" rx="3"/></g>
+        <g class="g-roof"><rect class="roof" x="70" y="136" width="830" height="14"/>
+          <rect class="pv" x="78" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="146" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="214" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="282" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="350" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="418" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="486" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="554" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="622" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="690" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="758" y="124" width="62" height="11" rx="1.5"/><rect class="pv" x="826" y="124" width="62" height="11" rx="1.5"/>
+          <path d="M900 150 L1112 168 M1112 168 V320"/><text class="tl" x="78" y="112">~5 kW SOLAR · NO CHIMNEY</text></g>
+        <path class="flow f-sun" d="M820 118 V100 H1160 V350 L748 366"/><path class="flow f-heat" d="M700 366 H660 V300 L823 300"/>
       </svg>
-      <div class="c"><span class="num gold">$400k</span><span class="cap">use of funds</span></div>
     </div>
-    <div class="tranche">
-      <div class="t a"><span class="cap">Tranche 1</span><div class="num">$120k</div><p>Company, naval design, DMA review, demand tests, shipyard deposit</p></div>
-      <div class="gate a"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="9" y="19" width="24" height="18" rx="2"/><path d="M14 19 V13 a7 7 0 0 1 14 0 V19"/></svg><i></i><span class="cap">Gate</span></div>
-      <div class="t a"><span class="cap" style="color:var(--gold-1)">Tranche 2</span><div class="num gold">$280k</div><p>After DMA approval in principle, a fixed-price shipyard contract and 100 pre-sold sessions</p></div>
+    <div class="spec">
+      <div><span class="lbl">Hull</span><b>Aluminium 5083 catamaran, 12 × 4.2 m</b></div>
+      <div><span class="lbl">Battery</span><b>100 kWh LiFePO4, 90% usable</b></div>
+      <div><span class="lbl">Water</span><b>1,000 L fresh · 1,000 L grey · 200 L black</b></div>
+      <div><span class="lbl">Energy</span><b>~102 kWh needed · ~115 kWh available a day</b></div>
     </div>
-    <p class="src a">Proposed: 100% of distributable cash to the investor until USD 400k is returned, then profit split by equity (50/50 proposed, negotiable). Terms to be drafted by a UAE lawyer.</p>
-  </section>
+    <div class="biglist">
+      <div class="brow"><span class="n">04</span><h3>Roof</h3><p>~5 kW solar array. No fuel, no exhaust, no chimney.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">03</span><h3>Cabin</h3><p>Sauna, rain shower, changing room and an air-conditioned lounge. 6 guests + 1 host.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">02</span><h3>Deck</h3><p>Teak deck, cold plunge, shaded loungers, glass balustrades.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">01</span><h3>Hull</h3><p>Battery and tanks below the waterline. Zero discharge: pumped out nightly, recharged from 63 A shore power.</p><span class="arr">→</span></div>
+    </div>
+    <p class="src">Estimates; hull, draft and stability to be confirmed by a naval architect.</p>
+  </div>
+</section>
 
-  <!-- 17 -->
-  <section class="slide s-road sc-full" data-clip="plunge" data-t=".5" data-dim="1" data-sec="The ask">
-    <p class="kick a abs" style="left:120px;top:70px">Roadmap</p>
-    <h2 class="split">Ten months from funding to launch, <em>timed for October</em></h2>
-    <div class="ruler a">
-      <i class="line"></i>
-      <span class="m" style="left:84px">M1</span><span class="m" style="left:252px">M2</span><span class="m" style="left:420px">M3</span><span class="m" style="left:588px">M4</span><span class="m" style="left:756px">M5</span><span class="m" style="left:924px">M6</span><span class="m" style="left:1092px">M7</span><span class="m" style="left:1260px">M8</span><span class="m" style="left:1428px">M9</span><span class="m" style="left:1596px">M10</span>
-      <i class="seg" data-bar style="left:0;width:330px;background:var(--ice)"></i>
-      <i class="seg" data-bar style="left:342px;width:1002px;background:linear-gradient(90deg,#CFA661,#F4DDA6)"></i>
-      <i class="seg" data-bar style="left:1350px;width:162px;background:#F4DDA6"></i>
-      <i class="seg" data-bar style="left:1518px;width:162px;background:var(--ember)"></i>
-      <i class="gate" data-barv style="left:336px"></i>
-      <div class="gtext" style="left:336px"><b>GO / NO-GO</b><span class="cap" style="display:block;margin-top:6px">tranche 2 released</span></div>
-      <div class="lbl" style="left:0"><h3>Validate</h3><p>Company, naval design, DMA pre-consultation, 3 shipyard quotes, pre-sales and hotel LOIs</p></div>
-      <div class="lbl" style="left:420px"><h3>Build</h3><p>Hull, systems and interior; workboat bought and licensed; crew hired</p></div>
-      <div class="lbl" style="left:1092px"><h3>Certify</h3><p>Sea trials, DMA inspection and licence, Civil Defence, insurance, berth</p></div>
-      <div class="lbl" style="right:0;text-align:right"><h3>Launch</h3><p style="margin-left:auto">Soft launch with partners and creators, then public sales</p></div>
+<!-- NUMBERS (watch-site style) -->
+<section class="dark sec" id="numbers">
+  <div class="wrap">
+    <p class="eyebrow lbl">The business</p>
+    <h2 class="big reveal-words">Revenue comes from private sessions, <span class="mute">priced per guest-hour.</span></h2>
+    <div class="num-row"><span class="n gold" data-count="1450" data-prefix="$" data-sep="1">$1,450</span><div><h3>Average session</h3><p>USD 130 per guest-hour × 4 guests × 2.5 h, plus USD 150 of add-ons.</p></div></div>
+    <div class="num-row"><span class="n" data-count="351">351</span><div><h3>Sessions a year</h3><p>3 sessions a day × 26 days a month, with 50% of slots sold Oct–Apr and 20% May–Sep. A hypothesis we test with pre-sales before ordering the hull.</p></div></div>
+    <div class="num-row"><span class="n" data-count="509" data-prefix="$" data-suffix="k">$509k</span><div><h3>Revenue, year 2+</h3><p>Year 1 (ramp-up): USD 357k revenue, USD 38k EBITDA.</p></div></div>
+    <div class="num-row"><span class="n gold" data-count="164" data-prefix="$" data-suffix="k">$164k</span><div><h3>EBITDA a year, base case</h3><p>32% margin from year 2. Payback 3.2 years after launch on USD 400k.</p></div></div>
+    <div class="chart-grid">
+      <div class="ch"><span class="lbl">Market and pricing</span><h3>Priced like a yacht charter, with the spa included</h3>
+        <div class="ranges">
+          <div class="rg"><span><b>Sauna + ice studio</b>AED 200–250 / person</span><div class="tr"><i data-bar style="left:8%;width:2%"></i></div></div>
+          <div class="rg"><span><b>Small yacht</b>AED 400–900</span><div class="tr"><i data-bar style="left:16%;width:20%"></i></div></div>
+          <div class="rg"><span><b>Mid-size yacht</b>AED 1,000–2,500</span><div class="tr"><i data-bar style="left:40%;width:60%"></i></div></div>
+          <div class="rg us"><span><b>AQUAVAPOR</b>~AED 1,900, 4 guests</span><div class="tr"><i data-bar style="left:74%;width:4%"></i></div></div>
+          <div class="axis"><div></div><div><span>0</span><span>1,000</span><span>2,000</span><span>2,500 AED/h</span></div></div>
+        </div>
+        <p class="src">Fresha (sauna studios, Dubai); GetMyBoat (Dubai charter price guide), checked Nov 2026. Who books: affluent residents and couples, 5-star hotel guests via concierges, yacht-charter groups, small corporate teams.</p>
+      </div>
+      <div class="ch"><span class="lbl">Scenarios</span><h3>EBITDA per year, and payback</h3>
+        <div class="beams">
+          <div><b>$25k</b><i data-barv style="height:6.4%"></i></div>
+          <div><b>$69k</b><i data-barv style="height:17.6%"></i></div>
+          <div class="base"><b>$164k</b><i data-barv style="height:41.7%"></i></div>
+          <div class="up"><b>$304k</b><i data-barv style="height:77.4%"></i></div>
+          <div class="up"><b>$393k</b><i data-barv style="height:100%"></i></div>
+        </div>
+        <div class="blab"><span>Conservative<em>15.7 yrs</em></span><span>$100 price<em>5.8 yrs</em></span><span>Base<em>2.4 yrs</em></span><span>+ sunset slot<em>1.3 yrs</em></span><span>Optimistic<em>1.0 yr</em></span></div>
+        <p class="src">Steady-state EBITDA; payback = USD 400k ÷ EBITDA. Corporate tax 0% under UAE Small Business Relief (revenue under AED 3M, to 2029). Half of bookings via concierges and brokers at 15% commission, included. Figures are projections, not guarantees.</p>
+      </div>
     </div>
-    <p class="src a">Gate: DMA approval in principle, fixed-price contract and demand proof before any hull money is spent.</p>
-  </section>
+  </div>
+</section>
 
-  <!-- 18 -->
-  <section class="slide s-risk sc-b" data-clip="night" data-t=".3" data-dim="1" data-sec="The ask">
-    <p class="kick a abs" style="left:120px;top:70px">Risks</p>
-    <h2 class="split">The main risks, <em>and what we do about each</em></h2>
-    <div class="risks">
-      <div class="a"><span class="num">1</span><div><h3>Demand below 50% / 20%</h3><p>Pre-sell 100 sessions and sign hotel LOIs before ordering the hull</p></div></div>
-      <div class="a"><span class="num">2</span><div><h3>Anchorage or towing not permitted</h3><p>DMA pre-consultation before tranche 2; Plan B: operate moored at the berth</p></div></div>
-      <div class="a"><span class="num">3</span><div><h3>Summer demand drop</h3><p>Cold plunge focus, early and late slots, haul-out in August</p></div></div>
-      <div class="a"><span class="num">4</span><div><h3>Wind over ~22 kn, waves over ~1.2 m</h3><p>Booking freeze, early tow back, rebook policy</p></div></div>
-      <div class="a"><span class="num">5</span><div><h3>Guest health incident</h3><p>Host on board, defibrillator, round limits, no alcohol before rounds, insurance</p></div></div>
-      <div class="a"><span class="num">6</span><div><h3>Build cost overrun</h3><p>Fixed-price contract, 10% contingency, milestone payments</p></div></div>
+<!-- ASK -->
+<section class="light sec" id="ask">
+  <div class="wrap">
+    <p class="eyebrow lbl">The ask</p>
+    <h2 class="big reveal-words">USD 400,000, <span class="mute">released at milestones.</span></h2>
+    <div class="ask">
+      <div>
+        <div class="tranches">
+          <div class="tr-card"><span class="lbl">Tranche 1</span><b>$120k</b><p>Company, naval design, DMA review, demand tests, shipyard deposit.</p></div>
+          <div class="gate"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="13" width="18" height="13" rx="2"/><path d="M10 13 V9 a5 5 0 0 1 10 0 V13"/></svg><span class="lbl">Gate</span></div>
+          <div class="tr-card g"><span class="lbl">Tranche 2</span><b>$280k</b><p>Only after DMA approval in principle, a fixed-price shipyard contract and 100 pre-sold sessions.</p></div>
+        </div>
+        <p class="lead" style="margin-top:30px">Proposed: 100% of distributable cash goes to the investor until USD 400k is returned, then profit is split by equity (50/50 proposed, negotiable). Terms to be drafted by a UAE lawyer.</p>
+      </div>
+      <div>
+        <div class="donut"><svg viewBox="0 0 440 440" aria-label="Use of funds: platform build 282,000; workboat 50,000; pre-opening 40,000; working capital 28,000 US dollars"><circle cx="220" cy="220" r="190" stroke="rgba(12,14,17,.06)"/><circle cx="220" cy="220" r="190" stroke="#D8B06A" pathLength="1000" stroke-dasharray="699 1000"/><circle cx="220" cy="220" r="190" stroke="#8FCBF2" pathLength="1000" stroke-dasharray="119 1000" stroke-dashoffset="-705"/><circle cx="220" cy="220" r="190" stroke="#FF9B5E" pathLength="1000" stroke-dasharray="94 1000" stroke-dashoffset="-830"/><circle cx="220" cy="220" r="190" stroke="#5E646C" pathLength="1000" stroke-dasharray="64 1000" stroke-dashoffset="-930"/></svg><div class="c"><b>$400k</b><span class="lbl" style="color:var(--ink-2)">Use of funds</span></div></div>
+        <div class="legend">
+          <div><s style="background:#D8B06A"></s>Platform build incl. 10% contingency<span class="mono">282,000</span></div>
+          <div><s style="background:#8FCBF2"></s>Workboat (tow + shuttle)<span class="mono">50,000</span></div>
+          <div><s style="background:#FF9B5E"></s>Pre-opening: company, permits, berth, insurance, launch<span class="mono">40,000</span></div>
+          <div><s style="background:#5E646C"></s>Working-capital reserve<span class="mono">28,000</span></div>
+        </div>
+      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 19 -->
-  <section class="slide s-team sc-l" data-clip="night" data-from="0" data-t="1" data-dim=".5" data-sec="The ask">
-    <p class="kick a">Team and contact</p>
-    <div class="name gold a">Dmitrii Iurov</div>
-    <div class="role a">Founder, 16 · concept, brand, partnerships</div>
-    <div class="txt">
-      <p class="a">Until 18 his shares are held and signed for by his legal guardian, as UAE law allows.</p>
-      <p class="a"><b>To hire before launch:</b> operations manager, licensed skipper, on-board host. <b>To contract:</b> naval architect, UAE lawyer, accountant.</p>
-      <p class="a"><b>Looking for:</b> an investor who also brings Dubai hospitality or marine experience as a mentor.</p>
+<!-- ROADMAP: horizontal -->
+<section class="light" id="roadmap">
+  <div class="road-pin">
+    <div class="wrap" style="width:100%"><p class="eyebrow lbl">Roadmap</p><h2 class="big" style="max-width:18ch">Ten months from funding to launch, <span class="mute" style="color:#A6ABB2">timed for October.</span></h2></div>
+    <div class="road-track" id="roadTrack">
+      <div class="rcard"><span class="lbl">Months 1–2</span><h3>Validate</h3><p>Company, naval design, DMA pre-consultation, 3 shipyard quotes, pre-sales and hotel LOIs.</p><div class="bar"><i style="width:20%"></i></div></div>
+      <div class="rcard gate-card"><span class="lbl">Gate</span><h3>Go / no-go</h3><p>DMA approval in principle, fixed-price contract and demand proof release tranche 2. No hull money before this.</p><div class="bar" style="background:rgba(255,255,255,.12)"><i style="width:20%"></i></div></div>
+      <div class="rcard"><span class="lbl">Months 3–8</span><h3>Build</h3><p>Hull, systems and interior; workboat bought and licensed; crew hired.</p><div class="bar"><i style="width:80%"></i></div></div>
+      <div class="rcard"><span class="lbl">Month 9</span><h3>Certify</h3><p>Sea trials, DMA inspection and licence, Civil Defence, insurance, berth.</p><div class="bar"><i style="width:90%"></i></div></div>
+      <div class="rcard"><span class="lbl">Month 10</span><h3>Launch</h3><p>Soft launch with partners and creators, then public sales.</p><div class="bar"><i style="width:100%"></i></div></div>
+      <div style="width:max(var(--gut),8vw);flex:none"></div>
     </div>
-    <div class="contact a"><div><span class="cap">Email</span><span>yurovdima2009@gmail.com</span></div><div><span class="cap">Phone</span><span>+7 924 403 6843</span></div></div>
-    <div class="thanks a"><img src="assets/logo-mark.png" alt=""><p class="gold">Thank you</p></div>
-  </section>
+  </div>
+</section>
+
+<!-- SAFETY + RISKS -->
+<section class="dark sec" id="risks">
+  <div class="wrap">
+    <p class="eyebrow lbl">Safety, permits and risks</p>
+    <h2 class="big reveal-words">Licensed by the Dubai Maritime Authority <span class="mute">before the first guest.</span></h2>
+    <p class="lead" style="margin-top:30px">Host always aboard; 10 lifejackets, 2 lifebuoys, fire suppression, defibrillator, VHF radio, COLREGs lights. DMA design review, vessel licence, day-anchorage and towing permit, Civil Defence, berth contract. Hull &amp; machinery and third-party liability before launch.</p>
+    <div class="biglist">
+      <div class="brow"><span class="n">01</span><h3>Demand</h3><p>Below 50% / 20%? Pre-sell 100 sessions and sign hotel LOIs before ordering the hull.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">02</span><h3>Permits</h3><p>Anchorage or towing not permitted? DMA pre-consultation before tranche 2; Plan B: operate moored at the berth.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">03</span><h3>Summer</h3><p>Demand drop: cold plunge focus, early and late slots, haul-out in August.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">04</span><h3>Weather</h3><p>Wind over ~22 kn or waves over ~1.2 m: booking freeze, early tow back, rebook policy.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">05</span><h3>Health</h3><p>Host on board, defibrillator, round limits, no alcohol before rounds, insurance.</p><span class="arr">→</span></div>
+      <div class="brow"><span class="n">06</span><h3>Build cost</h3><p>Fixed-price contract, 10% contingency, milestone payments.</p><span class="arr">→</span></div>
+    </div>
+    <p class="src">Legal basis: Federal Decree-Law 43/2023; Dubai Law 11/2010 and its bylaw (Exec. Council Res. 11/2013); DMA Admin. Res. 5/2024 and 1/2025. To be confirmed by a UAE lawyer.</p>
+  </div>
+</section>
+
+<!-- NIGHT / CONTACT -->
+<section class="chapter" id="contact" data-steps="1">
+  <video id="v-night" src="assets/film/night.mp4" poster="assets/film/night.jpg" muted playsinline preload="auto"></video>
+  <div class="shade t"></div><div class="shade b"></div><div class="shade l"></div>
+  <div class="over">
+    <div class="contact">
+      <div class="who"><span class="lbl" style="opacity:.85">Team and contact</span><h2 class="mask" style="margin-top:16px">Dmitrii Iurov, <span class="serif">founder</span></h2>
+        <p>16 · concept, brand and partnerships. Until 18 his shares are held and signed for by his legal guardian, as UAE law allows. To hire before launch: operations manager, licensed skipper, on-board host. Looking for an investor who also brings Dubai hospitality or marine experience as a mentor.</p></div>
+      <div class="card glass">
+        <div><span class="lbl" style="opacity:.8">Email</span><span class="v" id="em">yurovdima2009@gmail.com</span><button class="copy" data-copy="em" type="button">Copy</button></div>
+        <div><span class="lbl" style="opacity:.8">Phone</span><span class="v" id="ph">+7 924 403 6843</span><button class="copy" data-copy="ph" type="button">Copy</button></div>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
 
-<div id="mist" aria-hidden="true"></div>
-<div class="ui">
-  <span class="secname" id="secname">The idea</span>
-  <div class="prog"><i id="prog"></i></div>
-  <div class="ctrl">
-    <button id="prev" aria-label="Previous slide">←</button>
-    <span class="count" id="count">01 / 19</span>
-    <button id="next" aria-label="Next slide">→</button>
-    <button id="fs" aria-label="Full screen">⤢</button>
+<footer>
+  <div class="wrap">
+    <img class="giant" src="assets/logo-word.png" alt="AQUAVAPOR">
+    <div class="foot"><span>Investor presentation · 2026 · Anchorage off JBR, Dubai</span><span>Figures are projections, not guarantees. Film is AI-generated concept footage.</span></div>
   </div>
-</div>
+</footer>
 
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="in">
-    <img class="m" id="introMark" src="assets/logo-mark.png" alt="">
-    <img class="wd" id="introWord" src="assets/logo-word.png" alt="">
-    <div class="sub" id="introSub">Private floating sauna · Dubai</div>
-  </div>
-</div>
+<div class="keys"><button id="kPrev" aria-label="Previous">↑</button><button id="kNext" aria-label="Next">↓</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 (function(){
 'use strict';
-window.__aq=true;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LITE=window.__lite===true; if(LITE) gsap.ticker.lagSmoothing(0);
+window.__aq=true;
 
-/* clips: day and night fall back to existing footage until their videos arrive */
-const CLIPS={approach:'assets/film/approach.mp4', sauna:'assets/film/sauna.mp4', sunset:'assets/film/sunset.mp4', lounge:'assets/film/lounge.mp4', plunge:'assets/film/plunge.mp4', day:'assets/film/day.mp4', night:'assets/film/night.mp4'};
-const ALIAS={};
-const FILTER={};
+/* copy buttons */
+$$('.copy').forEach(b=>b.addEventListener('click',()=>{ const el=document.getElementById(b.dataset.copy), t=el.textContent.trim();
+  const ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}; const sel=()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);};
+  try{ navigator.clipboard.writeText(t).then(ok,sel);}catch(e){sel();} }));
 
-/* stage */
-const stage=$('#stage');
-function fit(){ const s=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(${-960*s}px,${-540*s}px) scale(${s})`; }
-fit(); addEventListener('resize',fit);
-$$('.split').forEach(h=>{ (function walk(node){ Array.from(node.childNodes).forEach(n=>{
-  if(n.nodeType===3){ const f=document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(p=>{ if(!p) return; if(/^\s+$/.test(p)){f.appendChild(document.createTextNode(p));return;} const w=document.createElement('span'); w.className='w'; const i=document.createElement('span'); i.textContent=p; w.appendChild(i); f.appendChild(w); }); n.replaceWith(f); }
-  else if(n.nodeType===1 && n.tagName!=='BR') walk(n); }); })(h); });
-const slides=$$('.slide'), N=slides.length;
+/* split words */
+function split(el){ (function walk(node){ Array.from(node.childNodes).forEach(n=>{ if(n.nodeType===3){ const f=document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(p=>{ if(!p) return; if(/^\s+$/.test(p)){ f.appendChild(document.createTextNode(p)); return; } const w=document.createElement('span'); w.className='w'; const i=document.createElement('span'); i.textContent=p; w.appendChild(i); f.appendChild(w); }); n.replaceWith(f); } else if(n.nodeType===1) walk(n); }); })(el); }
+$$('.mask,.reveal-words').forEach(split);
 
-/* the itinerary on slide 3 */
-(function(){ const path=$('#routePath'); if(!path) return; const svg=path.ownerSVGElement, L=path.getTotalLength(), fr=[0,.19,.39,.6,.8,1];
-  $$('.s-xp .stop').forEach((el,i)=>{ const q=path.getPointAtLength(L*fr[i]); const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('class','dot'); c.setAttribute('cx',q.x); c.setAttribute('cy',q.y); c.setAttribute('r',7); svg.appendChild(c);
-    el.style.left=(100+q.x+34)+'px'; el.style.top=(290+q.y-22)+'px'; }); })();
+/* videos: preload fully so scrubbing is instant */
+const vids=$$('video'); let loaded=0; const lbar=$('#lbar'), ltxt=$('#ltxt');
+function bump(){ loaded++; const p=loaded/vids.length; lbar.style.transform=`scaleX(${p})`; ltxt.textContent=`Loading film ${Math.round(p*100)}%`; if(loaded===vids.length) ready(); }
+vids.forEach(v=>{ let done=false; const f=()=>{ if(!done){ done=true; bump(); } }; if(v.readyState>=3) f(); else { v.addEventListener('canplaythrough',f,{once:true}); v.addEventListener('loadeddata',()=>setTimeout(f,2500),{once:true}); v.addEventListener('error',f,{once:true}); } v.load(); });
+setTimeout(()=>{ while(loaded<vids.length) bump(); },9000);
 
-/* film layer: one <video> per clip, scrubbed frame-accurately (every frame is a keyframe) */
-const film=$('#film'), dimEl=$('#dim'), V={};
-Object.entries(CLIPS).forEach(([k,src])=>{ const v=document.createElement('video'); v.src=src; v.poster=src.replace('.mp4','.jpg'); v.muted=true; v.playsInline=true; v.preload='auto'; v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.className='clip'; film.appendChild(v); V[k]=v; });
-const clipOf=name=>V[ALIAS[name]||name]||V.approach;
-let curClip=null, curName='', seekTw=null;
-function setTime(v,t){ if(!v.duration) return; const x=Math.max(0,Math.min(v.duration-.04,t*v.duration)); if(v.seeking){ v._pending=x; return; } v.currentTime=x; }
-Object.values(V).forEach(v=>v.addEventListener('seeked',()=>{ if(v._pending!=null){ const x=v._pending; v._pending=null; v.currentTime=x; } }));
-function scrub(v,to,dur,ease='power2.inOut'){ if(seekTw) seekTw.kill(); const o={t:v.duration?v.currentTime/v.duration:0};
-  seekTw=gsap.to(o,{t:to,duration:dur,ease,onUpdate:()=>setTime(v,o.t)}); return seekTw; }
-function showClip(name,from,to,dur,instant){
-  const v=clipOf(name), filt=FILTER[name]||'none';
-  if(v!==curClip){
-    const old=curClip; curClip=v; curName=name;
-    if(from!=null) setTime(v,from);
-    v.style.filter=filt;
-    if(old){ gsap.to(old,{opacity:0,scale:1.16,duration:instant?0:1.5,ease:'power2.inOut',onComplete:()=>{ old.style.zIndex=0; }}); }
-    v.style.zIndex=1; gsap.fromTo(v,{opacity:0,scale:1.1},{opacity:1,scale:1,duration:instant?0:1.5,ease:'power2.out'});
-  } else { if(from!=null) setTime(v,from); if(curName!==name){ curName=name; gsap.to(v,{filter:filt,duration:Math.min(dur,1.5)}); } }
-  scrub(v,to,instant?.01:dur);
+/* scrub engine: each video eases toward its scroll target */
+const scrubs=[];
+function scrubber(v){ const s={v,target:0,cur:0,active:false}; v.addEventListener('seeked',()=>{ if(s.want!=null){ const x=s.want; s.want=null; v.currentTime=x; } }); scrubs.push(s); return s; }
+function tick(){ for(const s of scrubs){ if(!s.active||!s.v.duration) continue; const d=s.target-s.cur; if(Math.abs(d)<.0005) continue; s.cur+=d*.18; const t=Math.min(s.v.duration-.05,Math.max(0,s.cur*s.v.duration)); if(s.v.seeking) s.want=t; else s.v.currentTime=t; } requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+
+let ran=false;
+function ready(){ if(ran) return; ran=true;
+  gsap.registerPlugin(ScrollTrigger);
+  const lenis=new Lenis({lerp:.09,smoothWheel:true,wheelMultiplier:.9});
+  lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0);
+  $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{ const t=$(a.getAttribute('href')); if(!t) return; e.preventDefault(); lenis.scrollTo(t,{duration:1.8}); }));
+
+  /* progress bar + nav colour */
+  ScrollTrigger.create({start:0,end:'max',onUpdate:s=>$('#progress').style.transform=`scaleX(${s.progress})`});
+  $$('.light').forEach(sec=>ScrollTrigger.create({trigger:sec,start:'top 60px',end:'bottom 60px',toggleClass:{targets:'#nav',className:'on-light'}}));
+
+  /* film chapters: pin + scrub, length set by data-steps */
+  function chapter(id,vid,len,build){ const sec=$(id), s=scrubber($(vid)); const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:sec,start:'top top',end:`+=${len*100}%`,pin:true,scrub:true,anticipatePin:1,
+      onToggle:x=>{ s.active=x.isActive||true; }, onUpdate:x=>{ s.target=x.progress; s.active=true; if(build&&build.update) build.update(x.progress); }}});
+    sec._st=tl.scrollTrigger; if(build&&build.tl) build.tl(tl); return tl; }
+
+  /* hero: pull back, title rises away */
+  const hs=scrubber($('#v-hero')); hs.active=true;
+  const heroTL=gsap.timeline({scrollTrigger:{trigger:'#ch-hero',start:'top top',end:'+=180%',pin:true,scrub:true,onUpdate:x=>{ hs.target=x.progress; }}});
+  heroTL.to('#heroH .w>span',{yPercent:-110,stagger:.02,duration:.4},0.05).to('#heroSub',{opacity:0,y:-30,duration:.3},0.1).to('#heroStats',{y:40,opacity:0,duration:.3},.55).to('.scroll-hint',{opacity:0,duration:.1},0);
+  $('#ch-hero')._st=heroTL.scrollTrigger;
+
+  /* inside the sauna: three cards in sequence */
+  const cards=$$('#inside .icard');
+  chapter('#inside','#v-sauna',3.2,{tl:tl=>{ tl.fromTo('#inside .ch-title .w>span',{yPercent:110},{yPercent:0,stagger:.02,duration:.12},0).to('#inside .ch-title',{opacity:0,y:-40,duration:.1},.3);
+      cards.forEach((c,i)=>{ const a=.12+i*.3; tl.fromTo(c,{opacity:0,y:60,filter:'blur(10px)'},{opacity:1,y:0,filter:'blur(0px)',duration:.07},a); if(i<cards.length-1) tl.to(c,{opacity:0,y:-40,filter:'blur(10px)',duration:.06},a+.24); }); tl.to({},{duration:.02},1); },
+    update:p=>{ $('#insideCount').textContent=String(Math.min(3,1+Math.floor(Math.max(0,p-.1)/.3))).padStart(2,'0')+' / 03'; }});
+
+  chapter('#sunset','#v-sunset',1.6,{tl:tl=>{ tl.fromTo('#sunset .quote .w>span',{yPercent:110},{yPercent:0,stagger:.03,duration:.25},.15).fromTo('#sunset .quote .lbl',{opacity:0},{opacity:1,duration:.15},.45).to({},{duration:.3},.7); }});
+
+  const lc=$$('#lounge .icard');
+  chapter('#lounge','#v-lounge',2,{tl:tl=>{ tl.fromTo('#lounge .ch-title .w>span',{yPercent:110},{yPercent:0,stagger:.02,duration:.15},0);
+      lc.forEach((c,i)=>{ const a=.15+i*.42; tl.fromTo(c,{opacity:0,y:60,filter:'blur(10px)'},{opacity:1,y:0,filter:'blur(0px)',duration:.1},a); if(i<lc.length-1) tl.to(c,{opacity:0,y:-40,filter:'blur(10px)',duration:.08},a+.32); }); tl.to({},{duration:.02},1); }});
+
+  chapter('#plunge','#v-plunge',1.6,{tl:tl=>{ tl.fromTo('#plunge .hc .heat',{xPercent:-30,opacity:0},{xPercent:0,opacity:1,duration:.25},.05).fromTo('#plunge .hc .cold',{xPercent:30,opacity:0},{xPercent:0,opacity:1,duration:.25},.2).fromTo('#plunge .icard',{opacity:0,y:40},{opacity:1,y:0,duration:.2},.45).to({},{duration:.2},.8); }});
+
+  const steps=$$('#dayline>div'), clock=$('#clock'), at=[0,.06,.2,.72,.86];
+  chapter('#day','#v-day',3,{tl:tl=>{ tl.fromTo('#day .ch-title .w>span',{yPercent:110},{yPercent:0,stagger:.02,duration:.1},0).to({},{duration:.9},.1); },
+    update:p=>{ const m=Math.round(390+p*705); clock.textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); steps.forEach((s,i)=>s.classList.toggle('on',p>=at[i]-.001)); }});
+
+  const ns=scrubber($('#v-night'));
+  const nightTL=gsap.timeline({scrollTrigger:{trigger:'#contact',start:'top bottom',end:'bottom top',scrub:true,onUpdate:x=>{ ns.target=x.progress; ns.active=true; }}});
+  nightTL.fromTo('#contact .who .w>span',{yPercent:110},{yPercent:0,stagger:.02,duration:.2},.2);
+
+  /* light & dark sections */
+  $$('.reveal-words').forEach(h=>gsap.to($$('.w',h),{opacity:1,stagger:.05,ease:'none',scrollTrigger:{trigger:h,start:'top 85%',end:'bottom 45%',scrub:true}}));
+  $$('.tcard').forEach((c,i)=>{ gsap.from(c,{y:80,opacity:0,duration:1.1,delay:i*.08,ease:'power3.out',scrollTrigger:{trigger:c,start:'top 90%',once:true}}); gsap.to($('img',c),{scale:1,ease:'none',scrollTrigger:{trigger:c,start:'top bottom',end:'bottom top',scrub:true}}); });
+  $$('.brow').forEach(r=>gsap.from(r,{y:40,opacity:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:r,start:'top 92%',once:true}}));
+  $$('.num-row').forEach(r=>gsap.from(r,{y:60,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:r,start:'top 88%',once:true}}));
+  $$('[data-count]').forEach(el=>{ const end=+el.dataset.count, o={v:0}; ScrollTrigger.create({trigger:el,start:'top 85%',once:true,onEnter:()=>gsap.to(o,{v:end,duration:2,ease:'power3.out',onUpdate:()=>{ let s=Math.round(o.v).toString(); if(el.dataset.sep) s=Number(s).toLocaleString('en-US'); el.textContent=(el.dataset.prefix||'')+s+(el.dataset.suffix||''); }})}); });
+  $$('[data-bar]').forEach(el=>gsap.from(el,{scaleX:0,duration:1.4,ease:'expo.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}));
+  $$('[data-barv]').forEach((el,i)=>gsap.from(el,{scaleY:0,duration:1.5,delay:i*.08,ease:'expo.out',scrollTrigger:{trigger:el.parentNode.parentNode,start:'top 85%',once:true}}));
+  gsap.from('.donut svg',{rotate:-200,opacity:0,duration:1.8,ease:'expo.out',scrollTrigger:{trigger:'.donut',start:'top 85%',once:true}});
+  gsap.from('.tr-card',{y:50,opacity:0,stagger:.12,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.tranches',start:'top 85%',once:true}});
+  /* blueprint: layers separate as you scroll past */
+  const bpTL=gsap.timeline({scrollTrigger:{trigger:'#bp',start:'top 75%',end:'bottom 30%',scrub:true}});
+  bpTL.to('#bp .g-roof',{y:-70},0).to('#bp .g-cabin',{y:-40},0).to('#bp .g-deck',{y:-16},0).to('#bp .g-roof',{y:0},.6).to('#bp .g-cabin',{y:0},.6).to('#bp .g-deck',{y:0},.6);
+  /* roadmap: horizontal track */
+  const track=$('#roadTrack');
+  const roadTL=gsap.to(track,{x:()=>-(track.scrollWidth-innerWidth),ease:'none',scrollTrigger:{trigger:'#roadmap',start:'top top',end:()=>'+='+(track.scrollWidth-innerWidth+innerHeight*.3),pin:'.road-pin',scrub:true,invalidateOnRefresh:true}});
+  $('#roadmap')._st=roadTL.scrollTrigger;
+
+  /* presenter keys: jump between stops (chapter beats + sections) */
+  function stops(){ const list=[0]; $$('main section').forEach(sec=>{ const st=sec._st; if(st){ const n=+(sec.dataset.steps||1); for(let k=0;k<=n;k++) list.push(st.start+(st.end-st.start)*k/n); } else { const top=sec.getBoundingClientRect().top+scrollY, h=sec.offsetHeight; for(let y=top;y<top+h-innerHeight*.5;y+=innerHeight*.85) list.push(y); } }); list.push(ScrollTrigger.maxScroll(window)); return [...new Set(list.map(x=>Math.round(x)))].sort((a,b)=>a-b); }
+  function jump(dir){ const y=lenis.scroll, s=stops(); const t=dir>0?s.find(v=>v>y+8):[...s].reverse().find(v=>v<y-8); if(t!=null) lenis.scrollTo(t,{duration:1.9,easing:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}); }
+  addEventListener('keydown',e=>{ if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); jump(1);} else if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); jump(-1);} });
+  $('#kNext').addEventListener('click',()=>jump(1)); $('#kPrev').addEventListener('click',()=>jump(-1));
+  window.__jump=jump; window.__lenis=lenis;
+
+  /* intro */
+  const ld=$('#loader');
+  gsap.timeline().to(ld,{opacity:0,duration:.8,delay:.2,onComplete:()=>ld.remove()})
+    .from('#heroH .w>span',{yPercent:110,stagger:.05,duration:1.1,ease:'expo.out'},'-=1.1')
+    .from('#heroSub',{opacity:0,y:20,duration:.9},'-=.8')
+    .from('#heroStats',{opacity:0,y:30,duration:.9},'-=.6');
+  ScrollTrigger.refresh();
 }
-
-/* text choreography */
-function fmt(el,v){ const d=+(el.dataset.dec||0); let s=v.toFixed(d); if(el.dataset.sep) s=Number(s).toLocaleString('en-US'); return (el.dataset.prefix||'')+s+(el.dataset.suffix||''); }
-function animIn(s){ const tl=gsap.timeline(); const words=$$('.split .w>span',s), a=$$('.a',s);
-  if(words.length) tl.fromTo(words,{yPercent:115,rotate:3,opacity:1,y:0,filter:'blur(0px)'},{yPercent:0,rotate:0,duration:1.15,stagger:.04,ease:'expo.out'},.1);
-  tl.fromTo(a,{y:46,opacity:0,filter:'blur(14px)'},{y:0,opacity:1,filter:'blur(0px)',duration:1.05,stagger:.07,ease:'power3.out',clearProps:'filter'},.3);
-  $$('[data-count]',s).forEach(el=>{ const end=parseFloat(el.dataset.count), o={v:0}; tl.to(o,{v:end,duration:1.8,ease:'power3.out',onUpdate:()=>el.textContent=fmt(el,o.v)},.45); });
-  $$('[data-draw]',s).forEach(el=>{ const f=parseFloat(el.dataset.frac||1); el.style.strokeDasharray='1 1'; tl.fromTo(el,{strokeDashoffset:1},{strokeDashoffset:1-f,duration:1.9,ease:'power2.inOut'},.4); });
-  const bx=$$('[data-bar]',s); if(bx.length) tl.fromTo(bx,{scaleX:0},{scaleX:1,duration:1.4,stagger:.1,ease:'expo.out'},.6);
-  const bv=$$('[data-barv]',s); if(bv.length) tl.fromTo(bv,{scaleY:0},{scaleY:1,duration:1.5,stagger:.1,ease:'expo.out'},.6);
-  return tl; }
-function animOut(s){ return gsap.to($$('.split .w>span',s).concat($$('.a',s)),{y:-30,opacity:0,filter:'blur(10px)',duration:.45,stagger:.006,ease:'power2.in'}); }
-
-let dayTL=null;
-function dayRun(s){ const steps=$$('.steps5>div',s), arc=$('#sunArc'), dot=$('#sunDot'), done=$('#sunDone'), AL=arc.getTotalLength(), sp={p:0}, clockEl=$('#clock'), mins={v:390};
-  dayTL=gsap.timeline({delay:.5}); done.style.strokeDasharray=AL; done.style.strokeDashoffset=AL;
-  dayTL.to(sp,{p:1,duration:9,ease:'none',onUpdate(){ const q=arc.getPointAtLength(AL*sp.p); dot.setAttribute('cx',q.x); dot.setAttribute('cy',q.y); done.style.strokeDashoffset=AL*(1-sp.p); }},0);
-  dayTL.to(mins,{v:1095,duration:9,ease:'none',onUpdate(){ const m=Math.round(mins.v); clockEl.textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }},0);
-  [0,.3,1.2,6.1,7.8].forEach((at,i)=>dayTL.add(()=>steps.forEach((x,j)=>x.classList.toggle('on',j<=i)),at+.2)); }
-
-/* navigation */
-let idx=-1, busy=false; const prog=$('#prog'), count=$('#count'), secname=$('#secname');
-function go(n,instant){ n=Math.max(0,Math.min(N-1,n)); if(n===idx||busy) return; busy=true; const prev=idx; idx=n;
-  const s=slides[n], d=s.dataset; if(dayTL){ dayTL.kill(); dayTL=null; }
-  const back=prev>n; const clip=d.clip, to=parseFloat(d.t), from=d.from!=null&&!back?parseFloat(d.from):null, restart=d.restart!=null&&!back;
-  const same=clipOf(clip)===curClip; const v=clipOf(clip);
-  const dist=Math.abs(to-(v.duration?v.currentTime/v.duration:0))*(v.duration||5);
-  const dur=instant?.01:(restart?9.5:Math.max(1.8,Math.min(dist*1.1+.4,6)));
-  if(!instant && prev>=0 && (d.mist || slides[prev].dataset.sec!==d.sec)){ const mist=$('#mist'); gsap.killTweensOf(mist); gsap.timeline().fromTo(mist,{opacity:0,xPercent:-18,scale:1.25},{opacity:.85,xPercent:0,scale:1.1,duration:.8,ease:'power2.in'}).to(mist,{opacity:0,xPercent:16,scale:1,duration:1.2,ease:'power2.out'}); }
-  showClip(clip, restart?from:(same?null:(back?to:from)), to, dur, instant);
-  gsap.to(dimEl,{opacity:parseFloat(d.dim||0),duration:instant?0:1.2,ease:'power2.inOut'});
-  gsap.to(film,{filter:`blur(${d.dim>=1?10:0}px)`,duration:instant?0:1.2});
-  const out=prev>=0?animOut(slides[prev]):null;
-  const showNew=()=>{ if(prev>=0) slides[prev].classList.remove('active'); s.classList.add('active'); animIn(s); if(s.classList.contains('s-day')) dayRun(s); setTimeout(()=>busy=false,500); };
-  if(out&&!instant) gsap.delayedCall(.6,showNew); else showNew();
-  prog.style.transform=`scaleX(${(n+1)/N})`; count.textContent=String(n+1).padStart(2,'0')+' / '+String(N).padStart(2,'0'); secname.textContent=d.sec||''; }
-window.go=go;
-
-const next=()=>go(idx+1), prev=()=>go(idx-1);
-$('#next').addEventListener('click',next); $('#prev').addEventListener('click',prev);
-$('#fs').addEventListener('click',()=>{ try{ const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} });
-addEventListener('keydown',e=>{ if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();next();} else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();prev();} else if(e.key==='Home') go(0); else if(e.key==='End') go(N-1); else if(e.key==='f'||e.key==='F') $('#fs').click(); });
-let wheelLock=0; addEventListener('wheel',e=>{ const now=Date.now(); if(now<wheelLock||Math.abs(e.deltaY)<18) return; wheelLock=now+1300; e.deltaY>0?next():prev(); },{passive:true});
-let tx=null; addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true}); addEventListener('touchend',e=>{ if(tx===null) return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) dx<0?next():prev(); tx=null; },{passive:true});
-stage.addEventListener('click',e=>{ if(e.target.closest('button,a')) return; if(String(getSelection())) return; (e.clientX>innerWidth*.35)?next():prev(); });
-
-/* living still: a slow drift so held frames never feel frozen */
-gsap.to(film,{scale:1.035,xPercent:-.6,duration:14,ease:'sine.inOut',yoyo:true,repeat:-1});
-
-/* start once the opening clip can play */
-const intro=$('#intro');
-function start(){ if(reduce||LITE){ intro.remove(); go(0,true); return; }
-  gsap.timeline()
-    .from('#introMark',{y:30,opacity:0,scale:.92,duration:1.4,ease:'expo.out'})
-    .from('#introWord',{clipPath:'inset(0 100% 0 0)',opacity:0,duration:1.4,ease:'expo.inOut'},'-=1')
-    .from('#introSub',{opacity:0,y:10,duration:.7},'-=.5')
-    .to('.intro .in',{opacity:0,y:-24,scale:.98,duration:.8,ease:'power2.in'},'+=.6')
-    .to(intro,{opacity:0,duration:1.2,onComplete:()=>intro.remove()},'-=.2')
-    .add(()=>go(0),'-=1.2'); }
-let started=false; const kick=()=>{ if(started) return; started=true; start(); };
-if(V.approach.readyState>=2) kick(); else { V.approach.addEventListener('loadeddata',kick,{once:true}); setTimeout(kick,4000); }
 })();
-
-</script>
-<script>
-setTimeout(function(){ if(window.__aq) return; var i=document.getElementById('intro'); if(i) i.remove();
-  var s=[].slice.call(document.querySelectorAll('.slide')), k=0, st=document.getElementById('stage');
-  function fit(){ var c=Math.min(innerWidth/1920, innerHeight/1080); st.style.transform='translate('+(-960*c)+'px,'+(-540*c)+'px) scale('+c+')'; } fit(); addEventListener('resize',fit);
-  document.body.style.background='radial-gradient(ellipse at 70% 30%,#16324a,#04070C 70%)';
-  function show(n){ k=Math.max(0,Math.min(s.length-1,n)); s.forEach(function(x,j){ x.classList.toggle('active',j===k); }); document.getElementById('count').textContent=(k+1)+' / '+s.length; }
-  show(0); addEventListener('keydown',function(e){ if(['ArrowRight',' ','PageDown'].indexOf(e.key)>-1) show(k+1); if(['ArrowLeft','PageUp'].indexOf(e.key)>-1) show(k-1); });
-  document.getElementById('next').onclick=function(){show(k+1)}; document.getElementById('prev').onclick=function(){show(k-1)};
-}, 12000);
 </script>

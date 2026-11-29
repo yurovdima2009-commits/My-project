@@ -1,10 +1,10 @@
 # AQUAVAPOR
 
-Investor presentation for AQUAVAPOR, a private floating sauna at sea off the Dubai coast.
+Investor film for AQUAVAPOR, a private floating sauna at sea off the Dubai coast.
 
-- `index.html` — the presentation (three.js 0.160 + GSAP from CDN). Arrow keys, space, wheel, swipe or click; F for full screen.
-- `assets/` — the brand logo (mark, wordmark, hull lockup) and a generated sea normal map.
-- `src/` — sources `index.html` is built from: `python3 src/build.py`.
+- `index.html` — one continuous cinematic scroll (GSAP ScrollTrigger + Lenis). The film chapters are scrubbed by the scroll; arrow keys / space step through it like a presentation.
+- `assets/film/` — AI-generated concept clips, re-encoded with a keyframe on every frame for smooth scrubbing.
+- `assets/stills/`, `assets/logo-*.png` — stills and the brand logo.
+- `src/site.html` — source of `index.html` (copied 1:1). Older versions (3D scene, slide deck) stay in `src/` for reference.
 
-The platform, its interior, the sea, sky, clouds and the Dubai coastline are modelled in code.
 All figures come from the investor deck and are projections, not guarantees.
