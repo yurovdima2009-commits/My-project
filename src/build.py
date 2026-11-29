@@ -12,6 +12,7 @@ setTimeout(function(){ if(window.__aq) return; var i=document.getElementById('in
 }, 12000);
 </script>'''
 html=f'''<title>AQUAVAPOR Presentation</title>
+<link rel="artifact-thumbnail" href="assets/thumb.jpg">
 <meta name="description" content="AQUAVAPOR investor presentation: a private floating sauna at sea off the Dubai coast, told in film.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
