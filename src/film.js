@@ -6,9 +6,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LITE=window.__lite===true; if(LITE) gsap.ticker.lagSmoothing(0);
 
 /* clips: day and night fall back to existing footage until their videos arrive */
-const CLIPS={approach:'assets/film/approach.mp4', sauna:'assets/film/sauna.mp4', sunset:'assets/film/sunset.mp4', lounge:'assets/film/lounge.mp4', plunge:'assets/film/plunge.mp4'};
-const ALIAS={day:'approach', night:'sunset'};
-const FILTER={night:'brightness(.42) saturate(1.25) hue-rotate(-12deg)'};
+const CLIPS={approach:'assets/film/approach.mp4', sauna:'assets/film/sauna.mp4', sunset:'assets/film/sunset.mp4', lounge:'assets/film/lounge.mp4', plunge:'assets/film/plunge.mp4', day:'assets/film/day.mp4', night:'assets/film/night.mp4'};
+const ALIAS={};
+const FILTER={};
 
 /* stage */
 const stage=$('#stage');
@@ -62,7 +62,6 @@ function dayRun(s){ const steps=$$('.steps5>div',s), arc=$('#sunArc'), dot=$('#s
   dayTL=gsap.timeline({delay:.5}); done.style.strokeDasharray=AL; done.style.strokeDashoffset=AL;
   dayTL.to(sp,{p:1,duration:9,ease:'none',onUpdate(){ const q=arc.getPointAtLength(AL*sp.p); dot.setAttribute('cx',q.x); dot.setAttribute('cy',q.y); done.style.strokeDashoffset=AL*(1-sp.p); }},0);
   dayTL.to(mins,{v:1095,duration:9,ease:'none',onUpdate(){ const m=Math.round(mins.v); clockEl.textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }},0);
-  if(!V.day) dayTL.to(curClip,{filter:'brightness(.85) sepia(.35) saturate(1.3) hue-rotate(-18deg)',duration:4,ease:'sine.inOut'},5);
   [0,.3,1.2,6.1,7.8].forEach((at,i)=>dayTL.add(()=>steps.forEach((x,j)=>x.classList.toggle('on',j<=i)),at+.2)); }
 
 /* navigation */
