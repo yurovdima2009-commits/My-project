@@ -49,7 +49,7 @@ const Photos = (() => {
   }
   return {
     async add(file) { const { blob, ar } = await compress(file); const id = 'ph' + uid(); mem.set(id, blob); await tx('readwrite', st => st.put(blob, id)); return { id, ar }; },
-    async url(id) { if (!id) return null; if (id.startsWith('data:')) return id; if (urls.has(id)) return urls.get(id); let b = mem.get(id) || await tx('readonly', st => st.get(id)); if (!b) return null; const u = URL.createObjectURL(b); urls.set(id, u); return u; },
+    async url(id) { if (!id) return null; if (id.startsWith('data:') || id.startsWith('img/')) return id; if (urls.has(id)) return urls.get(id); let b = mem.get(id) || await tx('readonly', st => st.get(id)); if (!b) return null; const u = URL.createObjectURL(b); urls.set(id, u); return u; },
     cached: id => urls.get(id) || null,
     async del(id) { mem.delete(id); urls.delete(id); await tx('readwrite', st => st.delete(id)); },
   };
@@ -120,6 +120,35 @@ const honesty = () => { const k = S.promises.filter(p => p.status === 'kept').le
 const mainDream = () => S.dreams.find(d => d.main && !d.doneAt) || S.dreams.find(d => !d.doneAt) || null;
 const daysTo = k => Math.ceil((dparse(k) - dparse(today())) / 864e5);
 
+// ============ Дубай: время суток, фото, часы ============
+const TOD = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'sunset' : 'night'; };
+const TOD_INFO = {
+  morning: { photo: 'desert', label: 'Утро в пустыне', hello: 'Доброе утро' },
+  day: { photo: 'jumeirah-beach', label: 'День у моря', hello: 'Хорошего дня' },
+  sunset: { photo: 'desert-sunset', label: 'Закат над дюнами', hello: 'Добрый вечер' },
+  night: { photo: 'downtown-night', label: 'Огни Даунтауна', hello: 'Доброй ночи' },
+};
+function applyTheme() {
+  const m = S.settings.theme || 'auto'; const t = m === 'light' ? 'day' : m === 'dark' ? 'night' : TOD();
+  document.documentElement.dataset.tod = t === 'night' ? 'night' : 'day';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'night' ? '#0b1626' : '#f4f0ea');
+}
+const dubaiTime = () => { const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 240) * 6e4); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const DX = id => (window.DUBAI || []).find(p => p.id === id) || (window.DUBAI || [])[0];
+const img = id => `img/${id}.jpg`;
+const credit = p => p ? `Фото: ${esc(p.author)}, ${esc(p.license)}` : '';
+const TAB_PHOTO = { plan: 'marina', dreams: 'coast', word: 'al-fahidi', lounge: 'burj-al-arab-night' };
+const postcardsOpen = () => Object.keys(S.celebrated).length;
+function passPhoto(r, i) {
+  const t = (r.title || '').toLowerCase();
+  if (/tik/.test(t)) return 'downtown-night'; if (/you/.test(t)) return 'marina'; if (/игр|game|brawl|роблокс|minecraft/.test(t)) return 'waterfront';
+  if (/сериал|фильм|кино|netflix/.test(t)) return 'burj-al-arab-night'; if (/соц|insta|вк|telegram/.test(t)) return 'jbr';
+  const ids = ['fountain', 'jbr', 'creek-abra', 'camels', 'coast']; return ids[i % ids.length];
+}
+const settingsBtn = `<button class="round" data-act="settings" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
+const clockChip = () => `<span class="chip"><span class="dot"></span>Дубай <b class="num" data-dxclock>${dubaiTime()}</b></span>`;
+const band = (tab, eyebrow, title) => { const p = DX(TAB_PHOTO[tab]); return `<header class="band"><div class="ph" style="background-image:url('${img(p.id)}')"></div><div class="bar">${clockChip()}<span style="flex:1"></span>${settingsBtn}</div><div class="ttl"><small>${esc(eyebrow)}</small><h1>${esc(title)}</h1></div></header>`; };
+
 const HARD = [
   'Пока ты откладываешь, кто-то уже живёт твою мечту.',
   '«{d}» не случится само. Сегодня ты сделал шаг назад.',
@@ -163,15 +192,15 @@ function towerSvg(total, done, allDone) {
     const tier = Math.floor(i / Math.max(1, Math.ceil(n / 4)));
     const w = Math.max(16, 62 - tier * 11 - (i % Math.max(1, Math.ceil(n / 4))) * 2);
     const y = base - (i + 1) * fh;
-    floors += `<rect class="win ${i < done ? 'lit' : ''}" x="${56 - w / 2}" y="${y + 1.5}" width="${w}" height="${Math.max(3, fh - 3)}" rx="1.5" fill="rgba(255,255,255,.07)" style="transition-delay:${i * 60}ms"/>`;
+    floors += `<rect class="win ${i < done ? 'lit' : ''}" x="${56 - w / 2}" y="${y + 1.5}" width="${w}" height="${Math.max(3, fh - 3)}" rx="1.5" style="transition-delay:${i * 60}ms"/>`;
   }
   const topY = base - n * fh;
   return `<svg viewBox="0 0 112 262" aria-label="Башня дня: ${done} из ${total}">
-    <path d="M2 262V200h12v-30h10v92M110 262V188h-10v-24h-12v98" fill="rgba(255,255,255,.04)"/>
-    <path d="M56 ${topY - 34}L58 ${topY}h-4z" fill="${allDone ? '#f6d58e' : 'rgba(255,255,255,.18)'}" style="transition:fill .8s"/>
+    <path d="M2 262V200h12v-30h10v92M110 262V188h-10v-24h-12v98" style="fill:var(--tower);fill-opacity:.12"/>
+    <path d="M56 ${topY - 34}L58 ${topY}h-4z" style="fill:${allDone ? 'var(--win)' : 'var(--tower)'};fill-opacity:${allDone ? 1 : .35};transition:fill .8s"/>
     ${allDone ? `<circle cx="56" cy="${topY - 36}" r="3" fill="#fff3cf"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>` : ''}
     ${floors}
-    <rect x="22" y="258" width="68" height="3" rx="1.5" fill="rgba(212,175,106,.4)"/>
+    <rect x="22" y="258" width="68" height="3" rx="1.5" style="fill:var(--sea);fill-opacity:.5"/>
   </svg>`;
 }
 
@@ -179,6 +208,7 @@ function towerSvg(total, done, allDone) {
 const app = $('#app');
 let lastTab = null, keepScroll = null;
 function render() {
+  applyTheme();
   const tab = S.ui.tab; const entering = tab !== lastTab; lastTab = tab;
   const tl = $('.tl-scroll'); keepScroll = !entering && tl ? tl.scrollTop : null;
   ({ day: vDay, plan: vPlan, dreams: vDreams, word: vWord, lounge: vLounge }[tab] || vDay)();
@@ -245,27 +275,27 @@ function vDay() {
   const gs = Math.min(1, st.missed * .34);
   const left = st.total - st.done;
   const dl = d?.deadline ? daysTo(d.deadline) : null;
+  const tod = TOD(); const ti = TOD_INFO[tod]; const cp = DX(ti.photo);
   app.innerHTML = `<div class="view">
-  ${topbar(fmtDay(k), S.settings.name ? `${S.settings.name}, твой день` : 'Твой день')}
-  <section class="hero ${st.missed ? 'missed' : ''}" style="--gs:${gs}">
-    <div class="photo ${d?.cover ? '' : 'empty'}" ${d?.cover ? `data-photo="${esc(d.cover)}"` : ''}></div>
-    ${!d ? `<button class="addphoto" data-act="newDream">+ Мечта</button>` : !d.cover ? `<button class="addphoto" data-act="openDream" data-id="${d.id}">+ Фото мечты</button>` : ''}
-    <div class="inner">
-      <div class="copy">
-        <div class="eyebrow">${d ? 'Моя мечта' : 'Добавь мечту'}</div>
-        <div class="dream">${d ? esc(d.title) : 'Ради чего ты всё это делаешь?'}</div>
-        <div class="meta">
-          <span>Этажей зажжено: <b class="num">${st.done} из ${st.total}</b></span>
-          ${dl !== null ? `<span>До срока мечты: <b class="num">${dl} ${plural(dl, 'день', 'дня', 'дней')}</b></span>` : ''}
-          <span>Серия: <b class="num">${sk} ${plural(sk, 'день', 'дня', 'дней')}</b>${hon !== null ? ` · слово: <b class="num">${hon}%</b>` : ''}</span>
-        </div>
-      </div>
-      <div class="tower">${towerSvg(st.total, st.done, st.open)}</div>
+  <section class="cover"><div class="ph" style="background-image:url('${img(cp.id)}')"></div>
+    <div class="bar"><span class="chip">${esc(ti.label)}</span>${clockChip()}<span class="spacer"></span>${settingsBtn}</div>
+    <div class="hello"><small>${esc(fmtDay(k))}</small><h1>${esc(ti.hello)}${S.settings.name ? ', ' + esc(S.settings.name) : ''}</h1></div>
+    <span class="credit">${credit(cp)}</span>
+  </section>
+  <section class="dreamcard ${st.missed ? 'missed' : ''}" style="--gs:${gs}">
+    <button class="pic" ${d?.cover ? `data-photo="${esc(d.cover)}"` : ''} data-act="${d ? 'openDream' : 'newDream'}" data-id="${d ? d.id : ''}" aria-label="Мечта">${d?.cover ? '' : d ? '+ фото мечты' : '+ мечта'}</button>
+    <div class="mid">
+      <div class="eyebrow">${d ? 'Моя мечта' : 'Ради чего всё это?'}</div>
+      <div class="dream">${d ? esc(d.title) : 'Добавь мечту с фото'}</div>
+      <div class="meta"><span>Башня: <b class="num">${st.done} из ${st.total}</b> этажей</span>
+        ${dl !== null ? `<span>До срока: <b class="num">${dl} ${plural(dl, 'день', 'дня', 'дней')}</b></span>` : ''}
+        <span>Серия: <b class="num">${sk} ${plural(sk, 'день', 'дня', 'дней')}</b>${hon !== null ? ` · слово <b class="num">${hon}%</b>` : ''}</span></div>
     </div>
+    <div class="tower">${towerSvg(st.total, st.done, st.open)}</div>
   </section>
   ${st.missed ? `<div class="verdict"><span class="mark">!</span><div><p>${esc(verdict(st.missed, d))}</p><small>Упущено: ${st.missed} ${plural(st.missed, 'дело', 'дела', 'дел')}. Сделай их — и цвет мечты вернётся.</small></div></div>`
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
-  ${st.open ? `<button class="btn gold block lounge-cta" data-act="tab" data-v="lounge">Лаунж открыт · ${b.left} мин</button>` : st.total ? `<div class="panel" style="margin-top:12px;display:flex;gap:12px;align-items:center"><div class="bar2" style="flex:1"><i style="width:${st.pct}%"></i></div><span class="aside" style="font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;font-weight:600">ещё ${left} до лаунжа</span></div>` : ''}
+  ${st.open ? `<button class="btn sunset block" style="margin-top:12px" data-act="tab" data-v="lounge">Лаунж открыт · ${b.left} мин отдыха</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до лаунжа</span></span></div>` : ''}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
     ${timeline(k)}
     ${quickAdd('day', 'Дело на сегодня')}
@@ -290,7 +320,7 @@ function vPlan() {
     const wk = wkey(S.ui.weekOf), ws = weekStart(S.ui.weekOf);
     const list = S.tasks.filter(t => t.scope === 'week' && t.period === wk);
     body = `<div class="row" style="justify-content:space-between;margin:16px 0 12px"><button class="btn sm" data-act="weekNav" data-v="-7" aria-label="Назад">‹</button><b style="font:400 20px var(--display)">${esc(fmtShort(ws))} — ${esc(fmtShort(addDays(ws, 6)))}</b><button class="btn sm" data-act="weekNav" data-v="7" aria-label="Вперёд">›</button></div>
-      <div class="panel" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:130px">${Array.from({ length: 7 }, (_, i) => { const k = addDays(ws, i); const s = dayStats(k); return `<button data-act="openDay" data-v="${k}" style="border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;padding:0"><div style="width:100%;max-width:22px;border-radius:6px;height:${Math.max(4, s.pct * .78)}px;background:${s.open ? 'var(--gold-grad)' : s.missed ? 'var(--red)' : s.done ? 'var(--gold-3)' : 'rgba(255,255,255,.08)'};transition:height .8s var(--ease)"></div><small style="color:var(--muted);font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase">${WD[dparse(k).getDay()]}</small></button>`; }).join('')}</div>
+      <div class="panel" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:130px">${Array.from({ length: 7 }, (_, i) => { const k = addDays(ws, i); const s = dayStats(k); return `<button data-act="openDay" data-v="${k}" style="border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;padding:0"><div style="width:100%;max-width:22px;border-radius:6px;height:${Math.max(4, s.pct * .78)}px;background:${s.open ? 'var(--accent-grad)' : s.missed ? 'var(--red)' : s.done ? 'var(--sand)' : 'var(--line)'};transition:height .8s var(--ease)"></div><small style="color:var(--muted);font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase">${WD[dparse(k).getDay()]}</small></button>`; }).join('')}</div>
       <div class="sec"><div class="sec-h"><h2>Дела недели</h2><span class="aside">${list.filter(t => t.done).length}/${list.length}</span></div>
       <div class="list">${list.map(t => scopeRow(t)).join('') || '<div class="panel empty">Что важно успеть за эту неделю?</div>'}</div>
       <form class="quick" data-form="week"><input name="t" placeholder="Дело на неделю" autocomplete="off"><button class="btn gold" type="submit" aria-label="Добавить">${ICON.plus}</button></form></div>`;
@@ -301,13 +331,13 @@ function vPlan() {
     const cells = Array(lead).fill('<div class="c blank"></div>').join('') + Array.from({ length: n }, (_, i) => { const k = `${mk}-${pad(i + 1)}`; const s = dayStats(k); if (s.open) full++; return `<button class="c ${s.open ? 'l3' : s.pct >= 50 ? 'l2' : s.done ? 'l1' : ''} ${s.missed && !s.open ? 'miss' : ''} ${k === today() ? 'today' : ''}" data-act="openDay" data-v="${k}">${i + 1}</button>`; }).join('');
     body = `<div class="row" style="justify-content:space-between;margin:16px 0 12px"><button class="btn sm" data-act="monthNav" data-v="-1" aria-label="Назад">‹</button><b style="font:400 22px var(--display);text-transform:capitalize">${MONTHS[mo - 1]} ${y}</b><button class="btn sm" data-act="monthNav" data-v="1" aria-label="Вперёд">›</button></div>
       <div class="panel"><div class="cal">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(d => `<div class="wd">${d}</div>`).join('')}${cells}</div>
-      <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">Башня зажжена полностью: <b style="color:var(--gold-2)">${full}</b> ${plural(full, 'день', 'дня', 'дней')} из ${n}</div></div>
+      <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">Башня зажжена полностью: <b style="color:var(--sea)">${full}</b> ${plural(full, 'день', 'дня', 'дней')} из ${n}</div></div>
       <div class="sec"><div class="sec-h"><h2>Цели месяца</h2><span class="aside">${list.filter(t => t.done).length}/${list.length}</span></div>
       <div class="list">${list.map(t => scopeRow(t)).join('') || '<div class="panel empty">Что хочешь сделать в этом месяце?</div>'}</div>
       <form class="quick" data-form="month"><input name="t" placeholder="Дело на месяц" autocomplete="off"><button class="btn gold" type="submit" aria-label="Добавить">${ICON.plus}</button></form></div>`;
   }
   const idx = ['day', 'week', 'month'].indexOf(m);
-  app.innerHTML = `<div class="view">${topbar('день · неделя · месяц', 'План')}
+  app.innerHTML = `<div class="view">${band('plan', 'день · неделя · месяц', 'План')}
     <div class="seg"><span class="pill" style="width:calc((100% - 8px) / 3);transform:translateX(${idx * 100}%)"></span>${[['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']].map(([v, n]) => `<button class="${m === v ? 'on' : ''}" data-act="planMode" data-v="${v}">${n}</button>`).join('')}</div>
     ${body}
     <div class="sec"><div class="sec-h"><h2>Привычки</h2><span class="aside">повторяются сами</span></div>
@@ -320,7 +350,7 @@ const scopeRow = t => `<div class="row-item ${t.done ? 'done' : ''}" data-kind="
 const HORIZONS = { month: 'месяц', year: 'год', '5y': '5 лет', life: 'жизнь' };
 function vDreams() {
   const list = S.dreams.slice().sort((a, b) => (b.main - a.main) || (!!a.doneAt - !!b.doneAt));
-  app.innerHTML = `<div class="view">${topbar('доска мечты', 'Мечты')}
+  app.innerHTML = `<div class="view">${band('dreams', 'доска мечты', 'Мечты')}<div style="height:16px"></div>
     ${list.length ? `<div class="board">${list.map(d => { const done = d.steps.filter(s => s.done).length; const pct = d.steps.length ? done / d.steps.length * 100 : (d.doneAt ? 100 : 0); const ar = d.coverAr ? Math.max(.6, Math.min(1.4, d.coverAr)) : .8;
       return `<button class="dcard" data-act="openDream" data-id="${d.id}">
         ${d.cover ? `<img class="img" data-photo="${esc(d.cover)}" alt="" style="--ar:${ar}">` : `<div class="img" style="--ar:${ar}"></div>`}
@@ -344,7 +374,7 @@ function vWord() {
   const act = S.promises.filter(p => p.status === 'active').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const old = S.promises.filter(p => p.status !== 'active').sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0));
   const hon = honesty(); const kept = S.promises.filter(p => p.status === 'kept').length; const broken = S.promises.filter(p => p.status === 'broken').length;
-  app.innerHTML = `<div class="view">${topbar('обещания', 'Слово')}
+  app.innerHTML = `<div class="view">${band('word', 'обещания', 'Слово')}<div style="height:16px"></div>
     <div class="panel score"><div class="big gold-text num">${hon === null ? '—' : hon + '%'}</div><div style="font-size:13px;color:var(--muted);line-height:1.55">${hon === null ? 'Твой рейтинг слова: сколько обещаний ты держишь.' : `Сдержано ${kept} из ${kept + broken}. ${hon >= 90 ? 'Твоему слову можно верить.' : hon >= 70 ? 'Неплохо. Но настоящие люди держат слово всегда.' : 'Обещай меньше — делай больше.'}`}</div></div>
     <div class="sec"><div class="sec-h"><h2>Действующие</h2><span class="aside">${act.length}</span></div>
     <div class="list" style="gap:14px">${act.map(contract).join('') || '<div class="panel empty">«Не играть после 22:00 всю неделю», «Вернуть долг Саше до пятницы»…</div>'}</div>
@@ -356,17 +386,39 @@ function vWord() {
 function vLounge() {
   const b = bank(); const st = b.st; const left = st.total - st.done;
   const week = S.sessions.filter(s => s.date >= addDays(today(), -6)); const weekMin = week.reduce((a, s) => a + s.used, 0);
-  app.innerHTML = `<div class="view">${topbar(b.open ? 'доступ открыт' : 'доступ закрыт', 'Лаунж')}
-    <div class="panel wallet"><div class="big ${b.open ? 'gold-text' : ''} num" style="${b.open ? '' : 'color:var(--faint)'}">${b.open ? b.left : 0}</div><div style="flex:1;font-size:13px;color:var(--muted);line-height:1.5">${b.open ? 'минут отдыха на сегодня. Ты их заработал.' : !st.total ? 'Составь расписание на сегодня и выполни его — лаунж откроется.' : `Зажги ещё ${left} ${plural(left, 'этаж', 'этажа', 'этажей')} башни, чтобы войти.`}</div></div>
+  const got = postcardsOpen(); const all = window.DUBAI || [];
+  app.innerHTML = `<div class="view">${band('lounge', b.open ? 'доступ открыт' : 'доступ закрыт', 'Лаунж')}<div style="height:16px"></div>
+    <div class="panel wallet"><div class="big num" style="${b.open ? '' : 'color:var(--faint)'}">${b.open ? b.left : 0}</div><div style="flex:1;font-size:13px;color:var(--muted);line-height:1.5">${b.open ? 'минут отдыха на сегодня. Ты их заработал.' : !st.total ? 'Составь расписание на сегодня и выполни его — лаунж откроется.' : `Зажги ещё ${left} ${plural(left, 'этаж', 'этажа', 'этажей')} башни, чтобы войти.`}</div></div>
     <div class="sec"><div class="sec-h"><h2>Пропуска</h2><span class="aside">${S.rewards.length}</span></div>
-    <div class="passes">${S.rewards.map(r => `<button class="pass ${b.open && b.left > 0 ? '' : 'locked'}" data-act="useReward" data-id="${r.id}"><div class="main"><div class="kicker">${b.open ? 'Lounge access' : 'Закрыто'}</div><div class="name">${esc(r.title)}</div><div class="sub">${r.url ? 'Откроется сразу' : 'Таймер отдыха'}</div></div><div class="stub"><b class="num">${r.minutes}</b><small>МИН</small></div></button>`).join('')}</div>
+    <div class="passes">${S.rewards.map((r, i) => `<button class="pass ${b.open && b.left > 0 ? '' : 'locked'}" data-act="useReward" data-id="${r.id}"><div class="ph" style="background-image:url('${img(passPhoto(r, i))}')"></div><div class="main"><div class="kicker">${b.open ? 'Lounge access' : 'Закрыто'}</div><div class="name">${esc(r.title)}</div><div class="sub">${r.url ? 'Откроется сразу' : 'Таймер отдыха'}</div></div><div class="stub"><b class="num">${r.minutes}</b><small>МИН</small></div></button>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn sm" data-act="newReward">${ICON.plus} Свой пропуск</button><button class="btn sm line" data-act="pickReward">Изменить</button></div></div>
+    <div class="sec"><div class="sec-h"><h2>Открытки Дубая</h2><span class="aside">${Math.min(got, all.length)} из ${all.length}</span></div>
+      <div style="font-size:13px;color:var(--muted);margin:-4px 2px 12px">За каждый день, когда башня горит полностью, открывается новая открытка.</div>
+      <div class="cards">${all.map((p, i) => i < got ? `<button class="pc" data-act="postcard" data-id="${p.id}"><img src="${img(p.id)}" alt="${esc(p.name)}" loading="lazy"><span class="no">№${i + 1}</span><span class="lbl">${esc(p.name)}</span></button>`
+        : `<button class="pc locked" data-act="lockedCard" data-v="${i + 1 - got}"><img src="${img(p.id)}" alt="" loading="lazy"><span class="no">№${i + 1}</span><span class="lbl">Ещё ${i + 1 - got} ${plural(i + 1 - got, 'идеальный день', 'идеальных дня', 'идеальных дней')}</span></button>`).join('')}</div></div>
     <div class="sec"><div class="sec-h"><h2>Как зарабатываются минуты</h2></div><div class="panel" style="font-size:13.5px;line-height:1.8">
-      Все этажи башни → <b style="color:var(--gold-2)">${S.settings.base} мин</b><br>Бонусное дело → <b style="color:var(--gold-2)">+${S.settings.perTask} мин</b><br>Шаг к мечте → <b style="color:var(--gold-2)">+10 мин</b></div></div>
+      Все этажи башни → <b class="accent-text">${S.settings.base} мин</b><br>Бонусное дело → <b class="accent-text">+${S.settings.perTask} мин</b><br>Шаг к мечте → <b class="accent-text">+10 мин</b></div></div>
     <div class="sec"><div class="sec-h"><h2>Неделя</h2><span class="aside">${weekMin} мин отдыха</span></div>
       <div class="stats"><div class="stat"><b class="num">${streak()}</b><span>серия</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i))).filter(s => s.open).length}/7</b><span>дней с башней</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i)).missed).reduce((a, x) => a + x, 0)}</b><span>упущено</span></div></div></div>
-    <div class="sec"><div class="panel" style="font-size:13px;line-height:1.6;color:var(--muted)"><b style="color:var(--text);font:400 18px var(--display);display:block;margin-bottom:4px">Хочешь, чтобы TikTok правда был закрыт?</b>Приложения не могут блокировать другие приложения — это умеет только айфон. Включи «Настройки → Экранное время → Лимиты приложений», поставь TikTok и YouTube на 1 минуту и попроси близкого человека придумать код. Открыл лаунж здесь — попроси ввести код.</div></div>
+    <div class="sec"><div class="panel" style="font-size:13px;line-height:1.6;color:var(--muted)"><b style="color:var(--text);font:400 20px var(--display);display:block;margin-bottom:4px">Хочешь, чтобы TikTok правда был закрыт?</b>Приложения не могут блокировать другие приложения — это умеет только айфон. Включи «Настройки → Экранное время → Лимиты приложений», поставь TikTok и YouTube на 1 минуту и попроси близкого человека придумать код. Открыл лаунж здесь — попроси ввести код.</div></div>
   </div>`;
+}
+function showPostcard(id) {
+  const p = DX(id); const i = (window.DUBAI || []).indexOf(p); const el = document.createElement('div'); el.className = 'postcard';
+  el.innerHTML = `<div class="inner"><img src="${img(p.id)}" alt=""><span class="stampmark">DUBAI<br>№${i + 1}</span><h3>${esc(p.name)}</h3><p>${esc(p.fact)}</p><small>${credit(p)}</small></div>`;
+  el.addEventListener('click', () => el.remove()); document.body.appendChild(el);
+}
+// Фокус-режим: полноэкранный таймер на одно дело
+let focusT = null;
+function startFocus(kind, id, day) {
+  const it = dayItems(day || today()).find(x => x.id === id); if (!it) return;
+  const p = DX(TOD_INFO[TOD()].photo); const end = Date.now() + it.dur * 6e4;
+  const el = document.createElement('div'); el.className = 'focus';
+  el.innerHTML = `<div class="ph" style="background-image:url('${img(p.id)}')"></div><small>Фокус · ${durTxt(it.dur)}</small><h2>${esc(it.title)}</h2><div class="big num" id="fcClock"></div><div class="ring"><i id="fcBar"></i></div><div class="row"><button class="btn sea" data-fc="done">Сделано</button><button class="btn" data-fc="exit">Выйти</button></div>`;
+  document.body.appendChild(el);
+  const upd = () => { const ms = Math.max(0, end - Date.now()); $('#fcClock').textContent = `${pad(Math.floor(ms / 6e4))}:${pad(Math.floor(ms / 1000) % 60)}`; $('#fcBar').style.width = (100 - ms / (it.dur * 6e4) * 100) + '%'; if (!ms) { clearInterval(focusT); beep(); $('#fcClock').textContent = 'Время!'; } };
+  upd(); focusT = setInterval(upd, 1000);
+  el.addEventListener('click', e => { const a = e.target.closest('[data-fc]')?.dataset.fc; if (!a) return; clearInterval(focusT); if (a === 'done' && !it.done) { toggleItem(kind, id, day || today()); toast('Этаж зажжён'); } el.remove(); render(); });
 }
 
 // ============ Таймер отдыха ============
@@ -400,7 +452,7 @@ function fireworks() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = $('#fx'), ctx = cv.getContext('2d'), dpr = devicePixelRatio || 1;
   const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
-  const cols = ['#f6e3b4', '#d4af6a', '#fff3cf', '#e9b872', '#ffffff'];
+  const cols = ['#5dfbe6', '#ffffff', '#ffcf6a', '#ff7b57', '#6cb8ff'];
   const ps = [];
   const burst = (x, y) => { for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, s = (2 + Math.random() * 6) * dpr; ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: cols[i % cols.length] }); } };
   [[.3, .25, 0], [.7, .2, 350], [.5, .32, 700], [.22, .4, 1050], [.78, .38, 1300]].forEach(([x, y, t]) => setTimeout(() => burst(W * x, H * y), t));
@@ -434,6 +486,7 @@ function renderSheet(keep) {
         ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
         <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', `Бонус · +${S.settings.perTask} мин`, !d.key)}</div></div>`}
       ${S.dreams.length && d.kind !== 'habit' ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
+      ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(+d.dur)}</button>` : ''}
       ${sheetBtns(!!d.id)}`;
   } else if (sheet.type === 'dreamEdit') {
     d.horizon ||= 'year';
@@ -452,11 +505,14 @@ function renderSheet(keep) {
       <div class="eyebrow">${g.doneAt ? 'Мечта сбылась' : g.main ? 'Главная мечта' : 'Мечта'} · на ${HORIZONS[g.horizon] || 'год'}</div>
       <h3 style="margin-top:6px;font-size:32px">${esc(g.title)}</h3>
       ${g.why || g.price || g.deadline ? `<div style="color:var(--sand);font-size:13px;margin:-6px 0 16px;line-height:1.6">${g.why ? esc(g.why) + '<br>' : ''}${g.price ? 'Стоимость: ' + esc(g.price) : ''}${g.price && g.deadline ? ' · ' : ''}${g.deadline ? `срок ${esc(fmtShort(g.deadline))} (${daysTo(g.deadline)} ${plural(daysTo(g.deadline), 'день', 'дня', 'дней')})` : ''}</div>` : ''}
-      <div class="field"><span>Фото · ${g.photos.length}</span><div class="gallery">${g.photos.map(p => `<button data-act="viewPhoto" data-p="${esc(p)}"><img data-photo="${esc(p)}" alt=""></button>`).join('')}<button class="add" data-act="addPhoto">+ Фото</button></div></div>
+      <div class="field"><span>Фото · ${g.photos.length}</span><div class="gallery">${g.photos.map(p => `<button data-act="viewPhoto" data-p="${esc(p)}"><img data-photo="${esc(p)}" alt=""></button>`).join('')}<button class="add" data-act="addPhoto">+ Своё фото</button><button class="add" data-act="dubaiPick">+ Фото Дубая</button></div></div>
       <div class="field"><span>Шаги · ${pct}%</span><div class="bar2" style="margin-bottom:6px"><i style="width:${pct}%"></i></div>
         ${g.steps.map(s => `<div class="step ${s.done ? 'done' : ''}"><button class="check" data-act="toggleStep" data-s="${s.id}" aria-label="Шаг выполнен">${CHECK}</button><span>${esc(s.title)}</span>${s.done ? '' : `<button class="btn sm line" data-act="stepToday" data-s="${s.id}">На сегодня</button>`}</div>`).join('')}
         <form class="quick" data-form="step" style="margin-top:10px"><input name="t" placeholder="Следующий шаг" autocomplete="off"><button class="btn" type="submit" aria-label="Добавить шаг">${ICON.plus}</button></form></div>
       <div class="row" style="margin-top:8px">${!g.main && !g.doneAt ? '<button class="btn sm gold" data-act="makeMain">Сделать главной</button>' : ''}<button class="btn sm" data-act="editDream">Изменить</button><button class="btn sm" data-act="dreamDone">${g.doneAt ? 'Ещё не сбылась' : 'Сбылась!'}</button><span style="flex:1"></span><button class="btn sm line" data-act="sheetClose">Закрыть</button></div>`;
+  } else if (sheet.type === 'dubaiPick') {
+    html = `<h3>Фото Дубая</h3><div class="pickgrid">${(window.DUBAI || []).map(p => `<button data-act="pickDubai" data-id="${p.id}"><img src="${img(p.id)}" alt="" loading="lazy"><span>${esc(p.name)}</span></button>`).join('')}</div>
+      <div class="row end" style="margin-top:14px"><button class="btn line" data-act="backToDream">Назад</button></div>`;
   } else if (sheet.type === 'promise') {
     d.toKind ||= d.to && d.to !== 'себе' ? 'other' : 'self';
     html = `<h3>${d.id ? 'Изменить обещание' : 'Подписать обещание'}</h3>
@@ -480,9 +536,11 @@ function renderSheet(keep) {
       <div class="grid2"><label class="field"><span>Минут за башню</span><input class="inp" type="number" inputmode="numeric" min="0" max="600" step="5" id="fBase" value="${st.base}"></label>
       <label class="field"><span>За бонусное</span><input class="inp" type="number" inputmode="numeric" min="0" max="120" id="fPer" value="${st.perTask}"></label></div>
       <div class="field"><span>Тон за пропуски</span><div class="opts">${opt('tone', 'hard', 'Жёсткий', d.tone === 'hard')}${opt('tone', 'soft', 'Мягкий', d.tone === 'soft')}</div></div>
+      <div class="field"><span>Оформление</span><div class="opts">${opt('theme', 'auto', 'По времени суток', (d.theme || st.theme || 'auto') === 'auto')}${opt('theme', 'light', 'Всегда день', (d.theme || st.theme) === 'light')}${opt('theme', 'dark', 'Всегда ночь', (d.theme || st.theme) === 'dark')}</div></div>
       <div class="field"><span>Резервная копия</span><div class="row"><button class="btn sm" data-act="backup">Скопировать копию</button><button class="btn sm" data-act="restore">Вставить копию</button></div>
         <div style="font-size:12px;color:var(--muted);line-height:1.55">Всё хранится внутри этой иконки. Удалишь иконку — всё сотрётся. Раз в неделю копируй копию в «Заметки». Фото в копию не входят.</div></div>
-      ${sheetBtns(false)}`;
+      ${sheetBtns(false)}
+      <div class="field" style="margin-top:22px"><span>Фото Дубая</span><div class="credits">Фотографии с Wikimedia Commons по свободным лицензиям:<br>${(window.DUBAI || []).map(p => `${esc(p.name)} — ${esc(p.author)}, <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.license)}</a>`).join('<br>')}</div></div>`;
   } else if (sheet.type === 'restore') {
     html = `<h3>Вставить копию</h3><label class="field"><span>Текст копии</span><textarea class="inp" id="fBackup" rows="6"></textarea></label><div class="row end"><button class="btn line" data-act="sheetClose">Отмена</button><button class="btn gold" data-act="doRestore">Восстановить</button></div>`;
   }
@@ -526,7 +584,7 @@ function sheetSave() {
     Object.assign(r, { title, minutes: Math.max(5, Math.min(240, parseInt(d._fMin, 10) || 30)), url });
     if (!d.id) S.rewards.push(r);
   } else if (t === 'settings') {
-    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard' });
+    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto' });
   }
   save(); closeSheet(); render();
 }
@@ -541,9 +599,9 @@ function sheetDelete() {
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
-  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
+  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
   const t = S.tasks.find(x => x.id === id); if (!t) return;
-  openSheet('task', { id: t.id, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
+  openSheet('task', { id: t.id, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
 }
 
 // Просмотр фото
@@ -554,7 +612,7 @@ function lightbox(pid) {
   el.addEventListener('click', async e => {
     const a = e.target.closest('[data-lb]')?.dataset.lb; if (!a && e.target !== el) return;
     if (a === 'cover' && g) { g.cover = pid; save(); toast('Обложка мечты обновлена'); }
-    if (a === 'del' && g) { g.photos = g.photos.filter(p => p !== pid); if (g.cover === pid) g.cover = g.photos[0] || null; await Photos.del(pid); save(); }
+    if (a === 'del' && g) { g.photos = g.photos.filter(p => p !== pid); if (g.cover === pid) g.cover = g.photos[0] || null; if (!pid.startsWith('img/')) await Photos.del(pid); save(); }
     el.remove(); renderSheet(true); render();
   });
 }
@@ -585,6 +643,12 @@ document.addEventListener('click', e => {
     case 'makeMain': { S.dreams.forEach(x => x.main = x.id === sheet.data.id); save(); renderSheet(true); render(); toast('Теперь это твоя главная мечта'); break; }
     case 'dreamDone': { const g = S.dreams.find(x => x.id === sheet.data.id); g.doneAt = g.doneAt ? null : Date.now(); if (g.doneAt) { g.main = false; fireworks(); toast('Мечта сбылась. Ты сделал это'); } save(); renderSheet(true); render(); break; }
     case 'addPhoto': $('#photoIn').click(); break;
+    case 'dubaiPick': openSheet('dubaiPick', { id: sheet.data.id }); break;
+    case 'backToDream': openSheet('dream', { id: sheet.data.id }); break;
+    case 'pickDubai': { const g = S.dreams.find(x => x.id === sheet.data.id); if (g) { const pid = img(id); if (!g.photos.includes(pid)) g.photos.push(pid); if (!g.cover) { g.cover = pid; g.coverAr = DX(id).ar; } save(); render(); toast('Фото добавлено к мечте'); openSheet('dream', { id: g.id }); } break; }
+    case 'postcard': showPostcard(id); break;
+    case 'lockedCard': toast(`Открытка откроется через ${v} ${plural(+v, 'идеальный день', 'идеальных дня', 'идеальных дней')}`); break;
+    case 'focus': { const dd = sheet.data; closeSheet(); setTimeout(() => startFocus(dd.kind === 'habit' ? 'habit' : 'task', dd.id, dd.day), 200); break; }
     case 'viewPhoto': lightbox(a.dataset.p); break;
     case 'toggleStep': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (s) { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; const t = S.tasks.find(x => x.stepRef?.stepId === s.id); if (t) { t.done = s.done; t.doneAt = s.doneAt; } if (s.done) toast('Шаг к мечте сделан · +10 мин'); save(); renderSheet(true); render(); } break; }
     case 'stepToday': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (!s) break; if (S.tasks.some(t => t.stepRef?.stepId === s.id && t.date === today())) { toast('Этот шаг уже в расписании на сегодня'); break; } S.tasks.push({ id: uid(), title: s.title, scope: 'day', date: today(), start: '', dur: 30, key: true, done: false, dreamId: g.id, stepRef: { dreamId: g.id, stepId: s.id }, created: Date.now() }); save(); render(); toast('Добавлено в сегодняшний день'); break; }
@@ -631,7 +695,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb =
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 // Каждую минуту: пропуски по времени, линия «сейчас», смена дня
 let lastMin = nowMin(), lastDay = today();
-setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin && !sheet) { lastMin = nowMin(); if (['day', 'plan'].includes(S.ui.tab)) render(); } }, 20000);
+setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); } }, 20000);
 
 render();
 requestAnimationFrame(moveRunner);
