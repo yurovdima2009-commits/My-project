@@ -10,25 +10,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Заслужил">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#110e22">
+<meta name="theme-color" content="#0a0a0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
-<script>try{var t=localStorage.getItem('zs_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
-<div class="app" id="app"></div>
-<nav class="tabs"><div class="tabs-in" id="tabs">
-  <button class="tab" data-tab="today"><span class="ic">🔐</span>Сегодня</button>
-  <button class="tab" data-tab="plan"><span class="ic">🗓</span>План</button>
-  <button class="tab" data-tab="goals"><span class="ic">🎯</span>Цели</button>
-  <button class="tab" data-tab="promises"><span class="ic">🤝</span>Обещания</button>
-  <button class="tab" data-tab="rewards"><span class="ic">🎁</span>Награды</button>
+<main class="app" id="app"></main>
+<nav class="tabs" aria-label="Разделы"><div class="tabs-in" id="tabs">
+  <span class="runner" id="runner"></span>
+  <button class="tab" data-tab="day"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 2l-1.2 5h2.4L12 2zM10.5 7h3l1 14h-5zM8 21h8M10 12h4M9.8 16h4.4"/></svg>День</button>
+  <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>План</button>
+  <button class="tab" data-tab="dreams"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Мечты</button>
+  <button class="tab" data-tab="word"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18M9 11h6M9 14.5h6M9 18h3.5"/></svg>Слово</button>
+  <button class="tab" data-tab="lounge"><svg viewBox="0 0 24 24"><path d="M4 9.5h16v9H4zM4 13h16M7 9.5V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2.5M7 18.5v2M17 18.5v2"/></svg>Лаунж</button>
 </div></nav>
 <div id="timerRoot"></div>
 <div id="sheetRoot"></div>
-<canvas id="confetti"></canvas>
+<input type="file" id="photoIn" accept="image/*" multiple hidden>
+<canvas id="fx"></canvas>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
