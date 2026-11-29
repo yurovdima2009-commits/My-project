@@ -2,8 +2,9 @@
 
 - `https://yurovdima2009-commits.github.io/My-project/` — **Академия реального трейдинга** (копия из ветки `claude/brave-cori-tcgo07`, папка `docs/`)
 - `https://yurovdima2009-commits.github.io/My-project/lidradar/` — **ЛидРадар** (папка `lidradar/`)
+- `https://yurovdima2009-commits.github.io/My-project/zasluzhil/` — **Заслужил**, трекер дня с сейфом наград (папка `zasluzhil/`)
 
-GitHub Pages показывает только одну ветку, поэтому оба приложения лежат в этой ветке в разных папках.
+GitHub Pages показывает только одну ветку, поэтому все приложения лежат в этой ветке в разных папках. У каждого своя иконка, свой адрес и своя память — друг другу они не мешают.
 
 # ЛидРадар — поиск клиентов для фрилансера
 
