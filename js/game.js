@@ -236,7 +236,7 @@ function frame(ts){
  floats.forEach(x=>x.t+=dt);floats=floats.filter(x=>x.t<1400);
  f.innerHTML=floats.map(x=>`<text x="${x.x}" y="${(x.y-x.t/50).toFixed(1)}" text-anchor="middle" class="gfl" opacity="${(1-x.t/1400).toFixed(2)}">${x.txt}</text>`).join('')}
 function stop(){cancelAnimationFrame(raf);raf=null}
-window.GAME={mount(container,st){el=container;store=st;G=st.load()||newGame();if(typeof G.ev==='string')G.ev=EVS.find(e=>e.id===G.ev)||null;sel=null;tab='map';stop();lastT=0;dots=[];floats=[];render(1);bind();raf=requestAnimationFrame(frame)},
- summary(st){const g=st.load();return g?{day:g.day,cash:g.cash,nw:nw(g),miss:g.miss,total:MISS.length,cur:MISS[g.miss]?.t}:null},
+window.GAME={mount(container,st){el=container;store=st;G=st.load();if(!G||!Array.isArray(G.v)||!G.st)G=newGame();if(typeof G.ev==='string')G.ev=EVS.find(e=>e.id===G.ev)||null;sel=null;tab='map';stop();lastT=0;dots=[];floats=[];render(1);bind();raf=requestAnimationFrame(frame)},
+ summary(st){const g=st.load();return g&&Array.isArray(g.v)?{day:g.day,cash:g.cash,nw:nw(g),miss:g.miss,total:MISS.length,cur:MISS[g.miss]?.t}:null},
  _t:{newGame,tick,compute,nw,EVS,MISS}};
 })();

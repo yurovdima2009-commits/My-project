@@ -22,7 +22,7 @@ async function push(){if(!dbDoc)return;if(writing){again=true;return}writing=tru
  const id=await u.id();if(!id)return;
  dbDoc=db.doc('data/users/'+id+'/progress');
  const snap=await dbDoc.get();
- if(snap.exists){const r=snap.data();if(r&&r.t>S.t){try{S=Object.assign(def(),JSON.parse(r.s));localStorage.setItem(KEY,r.s)}catch(e){}if(!location.hash.startsWith('#game'))route()}}
+ if(snap.exists){const r=snap.data();if(r&&r.t>S.t){try{const o=JSON.parse(r.s);if(!o.ex){o.ex={};o.game=null;o.cards={}}if(o.game&&!Array.isArray(o.game.v))o.game=null;S=Object.assign(def(),o);localStorage.setItem(KEY,r.s)}catch(e){}if(!location.hash.startsWith('#game'))route()}}
  else push();
  synced=true;chip();
 }catch(e){}})();
@@ -36,7 +36,9 @@ function chip(){const c=$('#xpchip');if(!c)return;const{r}=rank(S.xp);c.innerHTM
 
 /* ---------- данные ---------- */
 const CUR=window.CURRICULUM,SUBJ=window.SUBJ;
-const allSubj=CUR.flatMap(y=>y.subjects.map(s=>({...s,y:y.y})));
+const allSubj=CUR.flatMap(y=>y.subjects.map(s=>({...s,y:y.y,built:!!SUBJ[s.id]})));
+CUR.forEach(y=>y.subjects.forEach(s=>s.built=!!SUBJ[s.id]));
+const WK=i=>`Недели ${i*2+1}–${i*2+2}`;
 const subj=id=>allSubj.find(s=>s.id===id);
 const LINE={1:'var(--y1)',2:'var(--y2)',3:'var(--y3)'};
 const exIds=(sid,w)=>SUBJ[sid].weeks[w].x.map((_,i)=>`${sid}.${w}.${i}`);
@@ -75,7 +77,7 @@ const head=(eyebrow,title,lead,col)=>`<section class="phead" style="--lc:${col||
 
 V.home=()=>{
  const{r,n}=rank(S.xp);const solved=Object.values(S.ex).filter(Boolean).length;const total=Object.keys(SUBJ).reduce((s,k)=>s+SUBJ[k].weeks.reduce((a,w)=>a+w.x.length,0),0);
- let next=null;for(const s of CUR[0].subjects){const w=SUBJ[s.id].weeks.findIndex((_,i)=>weekProg(s.id,i)<1);if(w>=0){next={s,w};break}}
+ let next=null;for(const s of allSubj){if(!SUBJ[s.id])continue;const w=SUBJ[s.id].weeks.findIndex((_,i)=>weekProg(s.id,i)<1);if(w>=0){next={s,w};break}}
  const d=today(),todayXP=S.days[d]||0,gs=window.GAME.summary({load:()=>S.game});
  const labsDone=Object.keys(S.labBest).length,storiesDone=Object.values(S.story).filter(x=>x.done).length;
  return `<section class="hero"><div class="wrap"><div class="hero-t"><span class="eyebrow">UOWD · Bachelor of Business Administration</span><h1>Твой маршрут до диплома и своего бизнеса в Дубае</h1><p class="lead">Три линии — три курса. Каждая станция — предмет: конспекты по неделям, разборы, задачи с автопроверкой, экзамены. Плюс реальные истории, проекты-симуляции и бизнес-игра.</p></div>
@@ -86,7 +88,7 @@ V.home=()=>{
   <div class="stat"><span>Серия</span><b>${S.streak.n} дн.</b><small>сегодня ${todayXP} XP</small></div>
   <div class="stat"><span>Проекты</span><b>${labsDone} / ${LABS.length}</b><small>историй пройдено: ${storiesDone}</small></div></div></section>
  <section class="wrap band grid2">
-  <div class="sign red"><span class="eyebrow">Следующая станция</span>${next?`<h2>${esc(next.s.code)} · Неделя ${next.w+1}</h2><p>${esc(SUBJ[next.s.id].weeks[next.w].t)} — ${esc(next.s.ru)}</p><a class="btn primary" href="#w/${next.s.id}/${next.w+1}">Продолжить</a>`:'<h2>Первый курс пройден</h2><p>Сдай финальные экзамены по всем предметам.</p><a class="btn primary" href="#tests">К тестам</a>'}</div>
+  <div class="sign red"><span class="eyebrow">Следующая станция</span>${next?`<h2>${esc(next.s.code==='200-level'||next.s.code==='300-level'?next.s.title:next.s.code)} · ${WK(next.w)}</h2><p>${esc(SUBJ[next.s.id].weeks[next.w].t)} — ${esc(next.s.ru)}</p><a class="btn primary" href="#w/${next.s.id}/${next.w+1}">Продолжить</a>`:'<h2>Первый курс пройден</h2><p>Сдай финальные экзамены по всем предметам.</p><a class="btn primary" href="#tests">К тестам</a>'}</div>
   <div class="sign"><span class="eyebrow">План на сегодня</span><ul class="todo">
    <li class="${todayXP>=50?'on':''}">Набрать 50 XP на задачах (${Math.min(todayXP,50)}/50)</li>
    <li class="${S.check['lab'+d]?'on':''}">Пройти один проект или историю</li>
@@ -102,31 +104,31 @@ V.home=()=>{
 
 V.learn=()=>head('Программа','Карта BBA','Структура восстановлена по открытым материалам UOWD: первый курс — общий бизнес-фундамент, дальше — углубление и капстоун. Сверяй коды предметов со своим handbook.')+
  `<section class="wrap band">${metroMap(true)}</section>`+
- CUR.map(y=>`<section class="wrap band"><h2 class="lineh" style="--lc:${LINE[y.y]}"><i></i>${y.line} · ${esc(y.title)}</h2><div class="subjgrid">${y.subjects.map(s=>{const p=subjProg(s.id);return`<a class="subj" href="#s/${s.id}" style="--lc:${LINE[y.y]}"><span class="code">${esc(s.code)}</span><b>${esc(s.ru)}</b><small>${esc(s.title)}</small>${s.built?`<div class="pbar"><i style="width:${pct(p)}%"></i></div><small>${pct(p)}% · 10 недель · 40 задач</small>`:'<small class="mut">План по неделям готов, материалы в разработке</small>'}</a>`}).join('')}</div></section>`).join('')+
+ CUR.map(y=>`<section class="wrap band"><h2 class="lineh" style="--lc:${LINE[y.y]}"><i></i>${y.line} · ${esc(y.title)}</h2><div class="subjgrid">${y.subjects.map(s=>{const p=subjProg(s.id);return`<a class="subj" href="#s/${s.id}" style="--lc:${LINE[y.y]}"><span class="code">${esc(s.code)}</span><b>${esc(s.ru)}</b><small>${esc(s.title)}</small>${s.built?`<div class="pbar"><i style="width:${pct(p)}%"></i></div><small>${pct(p)}% · ${SUBJ[s.id].weeks.length} блоков · ${SUBJ[s.id].weeks.reduce((a,w)=>a+w.x.length,0)} задач</small>`:'<small class="mut">План по неделям готов, материалы в разработке</small>'}</a>`}).join('')}</div></section>`).join('')+
  `<section class="wrap band"><h2>General Education</h2><p>Помимо бизнес-предметов в программе обычно есть общеобразовательный блок:</p><ul class="chips">${GENED.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></section>`;
 
 V.s=([id])=>{const s=subj(id);if(!s)return V.notfound();const col=LINE[s.y];
  if(!s.built)return head(`${s.code} · ${s.y} курс`,esc(s.ru),esc(s.title)+'. Маршрут предмета уже размечен — полные материалы этих недель появятся в следующих версиях.',col)+`<section class="wrap band"><ol class="route" style="--lc:${col}">${s.weeks.map((w,i)=>`<li class="soon"><span class="wk">Неделя ${i+1}</span><b>${esc(w)}</b></li>`).join('')}</ol></section>`;
  const W=SUBJ[id].weeks,ex=(k)=>S.exam[id+'.'+k];
- return head(`${s.code} · ${s.y} курс`,esc(s.ru),esc(s.title)+` · пройдено ${pct(subjProg(id))}%`,col)+`<section class="wrap band"><ol class="route" style="--lc:${col}">${W.map((w,i)=>{const p=weekProg(id,i);return`<li class="${p>=1?'done':p>0?'part':''}"><a href="#w/${id}/${i+1}"><span class="wk">Неделя ${i+1}</span><b>${esc(w.t)}</b><small>${Math.round(p*w.x.length)}/${w.x.length} задач</small></a></li>`+(i===4?`<li class="exam"><a href="#exam/${id}/mid"><span class="wk">Пересадка</span><b>Midterm: недели 1–5</b><small>${ex('mid')!=null?'лучший результат '+ex('mid')+'% · '+grade(ex('mid')):'12 вопросов, 25 минут'}</small></a></li>`:'')}).join('')}
+ return head(`${s.code} · ${s.y} курс`,esc(s.ru),esc(s.title)+` · пройдено ${pct(subjProg(id))}%`,col)+`<section class="wrap band"><ol class="route" style="--lc:${col}">${W.map((w,i)=>{const p=weekProg(id,i);return`<li class="${p>=1?'done':p>0?'part':''}"><a href="#w/${id}/${i+1}"><span class="wk">${WK(i)}</span><b>${esc(w.t)}</b><small>${Math.round(p*w.x.length)}/${w.x.length} задач</small></a></li>`+(i===2?`<li class="exam"><a href="#exam/${id}/mid"><span class="wk">Пересадка</span><b>Midterm: недели 1–6</b><small>${ex('mid')!=null?'лучший результат '+ex('mid')+'% · '+grade(ex('mid')):'12 вопросов, 25 минут'}</small></a></li>`:'')}).join('')}
  <li class="exam end"><a href="#exam/${id}/final"><span class="wk">Конечная</span><b>Final exam</b><small>${ex('final')!=null?'лучший результат '+ex('final')+'% · '+grade(ex('final')):'20 вопросов, 45 минут, все недели'}</small></a></li></ol></section>`};
 
 V.w=([id,n])=>{const s=subj(id);n=+n;if(!s||!SUBJ[id]||!SUBJ[id].weeks[n-1])return V.notfound();const w=SUBJ[id].weeks[n-1],col=LINE[s.y],pre=`${id}.${n-1}`;
  const nw=SUBJ[id].weeks.length;
- return `<section class="phead" style="--lc:${col}"><div class="wrap"><a class="crumb" href="#s/${id}">← ${esc(s.code)} ${esc(s.ru)}</a><span class="eyebrow">Неделя ${n} из ${nw}</span><h1>${esc(w.t)}</h1><nav class="toc"><a href="#n-notes">Конспект</a><a href="#n-terms">Термины</a><a href="#n-ex">Разбор</a><a href="#n-dxb">Дубай</a><a href="#n-pr">Задачи</a></nav></div></section>
+ return `<section class="phead" style="--lc:${col}"><div class="wrap"><a class="crumb" href="#s/${id}">← ${esc(s.code)} ${esc(s.ru)}</a><span class="eyebrow">Блок ${n} из ${nw} · ${WK(n-1)} семестра</span><h1>${esc(w.t)}</h1><nav class="toc"><a href="#n-notes">Конспект</a><a href="#n-terms">Термины</a><a href="#n-ex">Разбор</a><a href="#n-dxb">Дубай</a><a href="#n-pr">Задачи</a></nav></div></section>
  <article class="wrap band week"><section id="n-notes" class="notes"><h2>Конспект</h2>${w.n}</section>
  <section id="n-terms"><h2>Термины <small class="mut">нажми на карточку</small></h2><div class="cards">${w.k.map((k,i)=>`<button class="fc ${S.cards[pre+'.'+i]?'known':''}" data-fc="${pre}.${i}"><span class="f1"><b>${esc(k[0])}</b></span><span class="f2"><b>${esc(k[1])}</b><small>${esc(k[2])}</small></span></button>`).join('')}</div></section>
- <section id="n-ex" class="worked"><h2>${esc(w.w.t)}</h2><ol class="steps">${w.w.s.map((x,i)=>`<li ${i?'hidden':''}>${x}</li>`).join('')}</ol>${w.w.s.length>1?'<button class="btn" id="nextstep">Следующий шаг</button>':''}</section>
+ <div id="n-ex">${(Array.isArray(w.w)?w.w:[w.w]).map(e=>`<section class="worked"><h2>${esc(e.t)}</h2><ol class="steps">${e.s.map((x,i)=>`<li ${i?'hidden':''}>${x}</li>`).join('')}</ol>${e.s.length>1?'<button class="btn nextstep">Следующий шаг</button>':''}</section>`).join('')}</div>
  <section id="n-dxb" class="dxb"><span class="eyebrow">Dubai lens</span>${w.d}</section>
  <section id="n-pr"><h2>Задачи</h2><p class="mut">Проверка автоматическая. Первая попытка даёт 10 XP, со второй — 5.</p>${exList(w.x,pre)}</section>
- <nav class="pn">${n>1?`<a class="btn" href="#w/${id}/${n-1}">← Неделя ${n-1}</a>`:'<span></span>'}${n<nw?`<a class="btn primary" href="#w/${id}/${n+1}">Неделя ${n+1} →</a>`:`<a class="btn primary" href="#exam/${id}/final">Финальный экзамен →</a>`}</nav></article>`};
+ <nav class="pn">${n>1?`<a class="btn" href="#w/${id}/${n-1}">← Блок ${n-1}</a>`:'<span></span>'}${n<nw?`<a class="btn primary" href="#w/${id}/${n+1}">Блок ${n+1} →</a>`:`<a class="btn primary" href="#exam/${id}/final">Финальный экзамен →</a>`}</nav></article>`};
 V.w.after=([id,n])=>{const w=SUBJ[id]&&SUBJ[id].weeks[+n-1];if(!w)return;mountAll(app,w.x,`${id}.${+n-1}`);
  app.querySelectorAll('.fc').forEach(b=>b.onclick=()=>{b.classList.toggle('flip');if(!S.cards[b.dataset.fc]){S.cards[b.dataset.fc]=1;b.classList.add('known');addXP(1)}});
- const ns=$('#nextstep');if(ns)ns.onclick=()=>{const h=app.querySelector('.steps li[hidden]');if(h)h.hidden=false;if(!app.querySelector('.steps li[hidden]'))ns.remove()}};
+ app.querySelectorAll('.nextstep').forEach(ns=>ns.onclick=()=>{const sec=ns.closest('.worked');const h=sec.querySelector('.steps li[hidden]');if(h)h.hidden=false;if(!sec.querySelector('.steps li[hidden]'))ns.remove()})};
 
 /* ---------- тесты ---------- */
 const clone=x=>{const y=JSON.parse(JSON.stringify(x));delete y._o;return y};
-function pool(id,kind){const W=SUBJ[id].weeks;const ws=kind==='mid'?W.slice(0,5):W;return ws.flatMap(w=>w.x.map(clone))}
+function pool(id,kind){const W=SUBJ[id].weeks;const ws=kind==='mid'?W.slice(0,3):W;return ws.flatMap(w=>w.x.map(clone))}
 function pick(arr,n){return EX.shuffle(arr).slice(0,n)}
 let EXAM=null,examTimer=null;
 V.tests=()=>head('Тесты','Экзамены и тренировки','Экзамен идёт без подсказок и с таймером, оценка — по шкале UOW: HD, D, C, P, F. Ответы и объяснения — после сдачи.','var(--y2)')+
@@ -136,7 +138,7 @@ V.tests=()=>head('Тесты','Экзамены и тренировки','Экз
   <a class="tile" href="#exam/dubai/all" style="--lc:var(--y3)"><span>Дубай</span><b>Экзамен по бизнесу в Дубае</b><small>15 вопросов: налоги, право, зоны, культура</small></a>
   <a class="tile" href="#exam/hard/all" style="--lc:var(--ink)"><span>Хардкор</span><b>Только сложные задачи</b><small>15 задач уровня «Хардкор» и «Норм»</small></a></div>
   ${S.exam.blitz?`<p class="mut">Рекорд блица: ${S.exam.blitz} задач.</p>`:''}</section>
- <section class="wrap band"><h2>Экзамены по предметам</h2><div class="tbl"><table class="tb"><thead><tr><th>Предмет</th><th>Midterm</th><th>Final</th></tr></thead><tbody>${CUR[0].subjects.map(s=>{const m=S.exam[s.id+'.mid'],f=S.exam[s.id+'.final'];return`<tr><td><b>${esc(s.code)}</b> ${esc(s.ru)}</td><td><a class="btn sm" href="#exam/${s.id}/mid">${m!=null?m+'% '+grade(m):'Сдать'}</a></td><td><a class="btn sm" href="#exam/${s.id}/final">${f!=null?f+'% '+grade(f):'Сдать'}</a></td></tr>`}).join('')}</tbody></table></div></section>`;
+ <section class="wrap band"><h2>Экзамены по предметам</h2><div class="tbl"><table class="tb"><thead><tr><th>Предмет</th><th>Midterm</th><th>Final</th></tr></thead><tbody>${allSubj.filter(s=>SUBJ[s.id]).map(s=>{const m=S.exam[s.id+'.mid'],f=S.exam[s.id+'.final'];return`<tr><td><b>${esc(s.code==='200-level'||s.code==='300-level'?s.y+' курс':s.code)}</b> ${esc(s.ru)}</td><td><a class="btn sm" href="#exam/${s.id}/mid">${m!=null?m+'% '+grade(m):'Сдать'}</a></td><td><a class="btn sm" href="#exam/${s.id}/final">${f!=null?f+'% '+grade(f):'Сдать'}</a></td></tr>`}).join('')}</tbody></table></div></section>`;
 V.exam=([id,kind])=>{
  let qs,title,mins;
  if(id==='mix'){qs=CUR[0].subjects.flatMap(s=>pick(pool(s.id,'final'),3));title='Сводный экзамен: первый курс';mins=50}
