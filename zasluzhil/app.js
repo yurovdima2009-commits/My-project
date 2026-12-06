@@ -24,6 +24,7 @@ const MONTHS = ['январь', 'февраль', 'март', 'апрель', '�
 const fmtDay = k => dparse(k).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtShort = k => dparse(k).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+const durShort = m => m >= 60 ? `${Math.floor(m / 60)}ч${m % 60 ? ' ' + (m % 60) + 'м' : ''}` : `${m}м`;
 const durTxt = m => m >= 60 ? `${Math.floor(m / 60)} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}` : `${m} мин`;
 const today = () => dkey();
 let toastT;
@@ -74,13 +75,13 @@ const DEFAULT_REWARDS = [
 ];
 const fresh = () => ({
   tasks: [], habits: [], habitLog: {}, dreams: [], promises: [],
-  rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), sessions: [], active: null, celebrated: {},
-  settings: { name: '', base: 60, perTask: 5, tone: 'hard' },
+  rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), sessions: [], active: null, celebrated: {}, reviewed: {},
+  settings: { name: '', base: 60, perTask: 5, tone: 'hard', reviewAt: '21:00', autoReview: true },
   ui: { tab: 'day', plan: 'day', planDate: today(), weekOf: today(), monthOf: mkey(), archive: false },
 });
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || (window.ZS_PRESET ? JSON.stringify(window.ZS_PRESET) : '{}'))); } catch (e) { S = fresh(); }
-S.settings = Object.assign(fresh().settings, S.settings); S.ui = Object.assign(fresh().ui, S.ui);
+S.settings = Object.assign(fresh().settings, S.settings); S.ui = Object.assign(fresh().ui, S.ui); S.reviewed ||= {};
 // Перенос со старой версии: цели → мечты, время → начало
 if (Array.isArray(S.goals)) { S.goals.forEach(g => S.dreams.push({ ...g, photos: [], cover: null, price: '', main: false })); delete S.goals; }
 S.tasks.forEach(t => { if (t.time && !t.start) t.start = t.time; if (!t.dur) t.dur = 30; if (t.goalId && !t.dreamId) t.dreamId = t.goalId; if (t.stepRef?.goalId) t.stepRef.dreamId = t.stepRef.goalId; });
@@ -89,11 +90,34 @@ if (!['day', 'plan', 'dreams', 'word', 'lounge'].includes(S.ui.tab)) S.ui.tab = 
 let saveT;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить: память переполнена', true); } }, 120); };
 
+// ============ Сферы: на что уходит время ============
+const CATS = [
+  { id: 'study', name: 'Учёба', c: '#257de0', cd: '#338ced' },
+  { id: 'work', name: 'Работа', c: '#f47230', cd: '#e76624' },
+  { id: 'sport', name: 'Спорт', c: '#00b894', cd: '#00a888' },
+  { id: 'growth', name: 'Развитие', c: '#f2a600', cd: '#d28e05' },
+  { id: 'home', name: 'Дом и дела', c: '#ee7fac', cd: '#e24d8b' },
+  { id: 'rest', name: 'Отдых', c: '#008a17', cd: '#0aac23' },
+  { id: 'other', name: 'Другое', c: '#8a96a3', cd: '#7d8a99' },
+];
+const CAT = id => CATS.find(c => c.id === id) || CATS[CATS.length - 1];
+const catColor = id => document.documentElement.dataset.tod === 'night' ? CAT(id).cd : CAT(id).c;
+const CAT_RX = [
+  ['study', /матем|алгебр|геометр|физик|хими|биолог|географ|истори|обществ|литер|русск|англ|немец|франц|испан|китайск|язык|информат|програм|код|урок|домашк|(?:^|[^а-яё])дз(?![а-яё])|учёб|учеб|учить|выучить|егэ|огэ|экзам|зачёт|зачет|курс|лекци|семинар|(?:^|[^а-яё])пар[аы]?(?![а-яё])|школ|универ|колледж|репетит|олимпиад|контрольн|реферат|доклад|сочинен|задач/i],
+  ['sport', /трениров|(?:^|[^а-яё])зал(?![а-яё])|спорт|(?:^|[^а-яё])бег(?![а-яё])|пробеж|бегать|зарядк|отжим|подтяг|присед|пресс|футбол|баскет|волейб|бокс|борьб|плаван|бассейн|качалк|йог|растяж|велосипед|турник|фитнес|кардио|шаги/i],
+  ['work', /работ|смен[аы]|клиент|проект|заказ|подработ|офис|созвон|звонок|встреч|отчёт|отчет|бизнес|продаж|фриланс|сайт/i],
+  ['growth', /чтени|читать|книг|медитац|дневник|аффирм|планир|подкаст|саморазв|итоги|рефлекс/i],
+  ['home', /убор|убрать|посуд|стирк|глажк|магазин|продукт|покупк|готов|приготов|мусор|комнат|по дому|помыть|пылесос|маме|родител|врач|аптек|документ|оплатить|счёт|счет/i],
+  ['rest', /отдых|сериал|фильм|кино|(?:^|[^а-яё])игр|прогулк|гулять|погулять|поспать|(?:^|[^а-яё])сон(?![а-яё])|друз|тусов|ютуб|youtube|тикток|tiktok/i],
+];
+const guessCat = title => (CAT_RX.find(([, rx]) => rx.test(title || '')) || ['other'])[0];
+const itemCat = x => x.cat || guessCat(x.title);
+
 // ============ Логика дня ============
 const habitOn = (h, k) => h.days.includes(dparse(k).getDay()) && (!h.from || k >= h.from) && !h.archived;
 function dayItems(k) {
-  const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId }));
-  S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id] }));
+  const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId, cat: itemCat(t) }));
+  S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id], cat: itemCat(h) }));
   items.forEach(i => i.missed = isMissed(i, k));
   return items.sort((a, b) => (toMin(a.start) ?? 9999) - (toMin(b.start) ?? 9999));
 }
@@ -296,6 +320,7 @@ function vDay() {
   ${st.missed ? `<div class="verdict"><span class="mark">!</span><div><p>${esc(verdict(st.missed, d))}</p><small>Упущено: ${st.missed} ${plural(st.missed, 'дело', 'дела', 'дел')}. Сделай их — и цвет мечты вернётся.</small></div></div>`
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
   ${st.open ? `<button class="btn sunset block" style="margin-top:12px" data-act="tab" data-v="lounge">Лаунж открыт · ${b.left} мин отдыха</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до лаунжа</span></span></div>` : ''}
+  ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
     ${timeline(k)}
     ${quickAdd('day', 'Дело на сегодня')}
@@ -339,6 +364,7 @@ function vPlan() {
   const idx = ['day', 'week', 'month'].indexOf(m);
   app.innerHTML = `<div class="view">${band('plan', 'день · неделя · месяц', 'План')}
     <div class="seg"><span class="pill" style="width:calc((100% - 8px) / 3);transform:translateX(${idx * 100}%)"></span>${[['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']].map(([v, n]) => `<button class="${m === v ? 'on' : ''}" data-act="planMode" data-v="${v}">${n}</button>`).join('')}</div>
+    <button class="btn line block" style="margin-top:12px" data-act="summary" data-v="${m}" data-k="${m === 'day' ? S.ui.planDate : m === 'week' ? S.ui.weekOf : S.ui.monthOf + '-01'}">Итоги ${m === 'day' ? 'дня' : m === 'week' ? 'недели' : 'месяца'}</button>
     ${body}
     <div class="sec"><div class="sec-h"><h2>Привычки</h2><span class="aside">повторяются сами</span></div>
     <div class="list">${S.habits.filter(h => !h.archived).map(h => `<div class="row-item" data-kind="habit" data-id="${h.id}"><div class="b"><div class="tt">${esc(h.title)}</div><div class="sm">${h.start ? h.start + ' · ' : ''}${durTxt(h.dur || 30)} · ${h.days.length === 7 ? 'каждый день' : h.days.map(d => WD[d]).join(', ')}</div></div><button class="more" data-act="editItem" aria-label="Изменить">${ICON.dots}</button></div>`).join('') || '<div class="panel empty">Зарядка в 7:00, чтение перед сном… Создай дело и выбери «Повтор».</div>'}</div></div>
@@ -399,7 +425,7 @@ function vLounge() {
     <div class="sec"><div class="sec-h"><h2>Как зарабатываются минуты</h2></div><div class="panel" style="font-size:13.5px;line-height:1.8">
       Все этажи башни → <b class="accent-text">${S.settings.base} мин</b><br>Бонусное дело → <b class="accent-text">+${S.settings.perTask} мин</b><br>Шаг к мечте → <b class="accent-text">+10 мин</b></div></div>
     <div class="sec"><div class="sec-h"><h2>Неделя</h2><span class="aside">${weekMin} мин отдыха</span></div>
-      <div class="stats"><div class="stat"><b class="num">${streak()}</b><span>серия</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i))).filter(s => s.open).length}/7</b><span>дней с башней</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i)).missed).reduce((a, x) => a + x, 0)}</b><span>упущено</span></div></div></div>
+      <div class="stats"><div class="stat"><b class="num">${streak()}</b><span>серия</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i))).filter(s => s.open).length}/7</b><span>дней с башней</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i)).missed).reduce((a, x) => a + x, 0)}</b><span>упущено</span></div></div><button class="btn line block" style="margin-top:10px" data-act="summary" data-v="week">Подробные итоги недели</button></div>
     <div class="sec"><div class="panel" style="font-size:13px;line-height:1.6;color:var(--muted)"><b style="color:var(--text);font:400 20px var(--display);display:block;margin-bottom:4px">Хочешь, чтобы TikTok правда был закрыт?</b>Приложения не могут блокировать другие приложения — это умеет только айфон. Включи «Настройки → Экранное время → Лимиты приложений», поставь TikTok и YouTube на 1 минуту и попроси близкого человека придумать код. Открыл лаунж здесь — попроси ввести код.</div></div>
   </div>`;
 }
@@ -464,10 +490,157 @@ function fireworks() {
   })(t0);
 }
 
+// ============ Итоги: день, неделя, месяц, год ============
+const PERS = [['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц'], ['year', 'Год']];
+function periodRange(per, k) {
+  const [y, m] = k.split('-').map(Number);
+  if (per === 'week') { const s = weekStart(k); return [s, addDays(s, 6)]; }
+  if (per === 'month') return [`${y}-${pad(m)}-01`, dkey(new Date(y, m, 0, 12))];
+  if (per === 'year') return [`${y}-01-01`, `${y}-12-31`];
+  return [k, k];
+}
+function shiftPeriod(per, k, n) {
+  const [y, m] = k.split('-').map(Number);
+  if (per === 'week') return addDays(k, 7 * n);
+  if (per === 'month') return dkey(new Date(y, m - 1 + n, 1, 12));
+  if (per === 'year') return `${y + n}-01-01`;
+  return addDays(k, n);
+}
+const reviewKey = (per, k) => per === 'day' ? 'd' + k : per === 'week' ? 'w' + weekStart(k) : per === 'month' ? 'm' + k.slice(0, 7) : 'y' + k.slice(0, 4);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function periodTitle(per, k) {
+  const [from, to] = periodRange(per, k); const t = today();
+  if (per === 'day') return k === t ? 'Сегодня' : k === addDays(t, -1) ? 'Вчера' : cap(fmtDay(k));
+  if (per === 'week') return from === weekStart(t) ? 'Эта неделя' : `${fmtShort(from)} — ${fmtShort(to)}`;
+  if (per === 'month') return cap(`${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`);
+  return `${k.slice(0, 4)} год`;
+}
+function loungeOn(k) {
+  const list = S.sessions.filter(s => s.date === k).map(s => ({ title: (S.rewards.find(r => r.id === s.rewardId) || { title: 'Отдых' }).title, min: s.used }));
+  if (S.active?.date === k) list.push({ title: (S.rewards.find(r => r.id === S.active.rewardId) || { title: 'Отдых' }).title, min: Math.min(S.active.minutes, Math.ceil((Date.now() - S.active.start) / 6e4)) });
+  return list;
+}
+function summarize(per, k) {
+  const [from, to] = periodRange(per, k); const end = to < today() ? to : today();
+  const cats = {}; const days = []; const notDone = [];
+  let total = 0, done = 0, missed = 0, full = 0, planned = 0;
+  const add = (cat, title, min) => { const c = cats[cat] ||= { min: 0, items: {} }; c.min += min; const key = title.trim().toLowerCase(); const it = c.items[key] ||= { title: title.trim(), min: 0, n: 0 }; it.min += min; it.n++; };
+  for (let d = from; d <= end; d = addDays(d, 1)) {
+    const items = dayItems(d); let work = 0, rest = 0;
+    items.forEach(i => {
+      total++; if (i.key) planned++;
+      if (i.done) { done++; add(i.cat, i.title, i.dur); if (i.cat === 'rest') rest += i.dur; else work += i.dur; }
+      else { if (i.missed && i.key) missed++; if (per === 'day') notDone.push(i); }
+    });
+    loungeOn(d).forEach(l => { add('rest', 'Лаунж: ' + l.title, l.min); rest += l.min; });
+    if (dayStats(d).open) full++;
+    days.push({ k: d, work, rest, done: items.filter(i => i.done).length, total: items.length });
+  }
+  const work = Object.entries(cats).filter(([c]) => c !== 'rest').reduce((a, [, c]) => a + c.min, 0);
+  const rest = cats.rest?.min || 0;
+  const inRange = ts => { if (!ts) return false; const d = dkey(new Date(ts)); return d >= from && d <= to; };
+  const steps = S.dreams.reduce((n, g) => n + g.steps.filter(s => s.done && inRange(s.doneAt)).length, 0);
+  const kept = S.promises.filter(p => p.status === 'kept' && inRange(p.closedAt)).length;
+  const broken = S.promises.filter(p => p.status === 'broken' && inRange(p.closedAt)).length;
+  const wks = new Set(); if (per !== 'day') for (let d = from; d <= to; d = addDays(d, 7)) wks.add(wkey(d));
+  const goals = S.tasks.filter(t => (t.scope === 'week' && wks.has(t.period)) || (t.scope === 'month' && (per === 'month' ? t.period === from.slice(0, 7) : per === 'year' && !!t.period?.startsWith(from.slice(0, 4)))));
+  return { per, from, to, end, cats, days, notDone, total, done, missed, full, planned, work, rest, steps, kept, broken, goals, counted: days.length };
+}
+const hasActivity = (per, k) => { const s = summarize(per, k); return s.total > 0 || s.rest > 0; };
+function pendingReviews() {
+  if (!S.settings.autoReview) return [];
+  const t = today(); const late = nowMin() >= (toMin(S.settings.reviewAt) ?? 21 * 60);
+  const dt = dparse(t); const out = [];
+  const isLastOfMonth = addDays(t, 1).slice(5, 7) !== t.slice(5, 7);
+  const cand = [
+    ['day', late ? t : addDays(t, -1)],
+    ['week', late && dt.getDay() === 0 ? t : addDays(weekStart(t), -1)],
+    ['month', late && isLastOfMonth ? t : addDays(t.slice(0, 8) + '01', -1)],
+    ['year', late && t.slice(5) === '12-31' ? t : addDays(t.slice(0, 4) + '-01-01', -1)],
+  ];
+  cand.forEach(([per, k]) => { if (!S.reviewed[reviewKey(per, k)] && hasActivity(per, k)) out.push([per, k]); });
+  return out;
+}
+function showNextReview() {
+  if (sheet || $('.focus') || $('.postcard') || $('.lightbox')) return;
+  const p = pendingReviews()[0]; if (!p) return;
+  S.reviewed[reviewKey(...p)] = Date.now(); save();
+  openSheet('summary', { per: p[0], k: p[1], auto: true });
+}
+
+const PER_WORD = { day: ['день', 'дня'], week: ['неделю', 'недели'], month: ['месяц', 'месяца'], year: ['год', 'года'] };
+const PREV_WORD = { day: 'вчера', week: 'на прошлой неделе', month: 'в прошлом месяце', year: 'в прошлом году' };
+function summaryVerdict(s, prev) {
+  if (!s.total && !s.rest) return 'Здесь пока пусто. Запланируй дела — и в конце будет что подвести.';
+  const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+  if (s.per === 'day') {
+    if (s.planned && s.done >= s.total) return 'Идеальный день: сделано всё, что задумал. Так строятся башни.';
+    if (pct >= 70) return 'Сильный день. Почти всё сделано — завтра добей до конца.';
+    if (pct >= 40) return 'Половина пути. Завтра начни с самого трудного дела.';
+    return s.rest > s.work ? 'Отдыха было больше, чем дел. Мечта сама себя не купит.' : 'День прошёл мимо плана. Завтра — новый шанс, не повторяй сегодняшний.';
+  }
+  if (prev && prev.work) { const d = s.work - prev.work; if (d > 0) return `Ты растёшь: на ${durTxt(d)} больше дел, чем ${PREV_WORD[s.per]}.`; if (d < 0) return `Меньше, чем ${PREV_WORD[s.per]}, на ${durTxt(-d)}. Пора вернуть темп.`; }
+  return s.full ? `Башня горела полностью ${s.full} ${plural(s.full, 'день', 'дня', 'дней')}. Продолжай.` : 'Ни одного идеального дня. Начни с одного — завтра.';
+}
+function sumChart(s) {
+  let bars;
+  if (s.per === 'year') {
+    bars = MONTHS.map((n, i) => { const ds = s.days.filter(d => +d.k.slice(5, 7) === i + 1); return { label: n.slice(0, 3), work: ds.reduce((a, d) => a + d.work, 0), rest: ds.reduce((a, d) => a + d.rest, 0), tip: cap(n) }; });
+  } else {
+    const [from, to] = [s.from, s.to]; bars = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) { const x = s.days.find(y => y.k === d) || { work: 0, rest: 0, future: true }; bars.push({ label: s.per === 'week' ? WD[dparse(d).getDay()] : String(dparse(d).getDate()), work: x.work, rest: x.rest, future: x.future, tip: cap(fmtShort(d)), k: d }); }
+  }
+  const max = Math.max(60, ...bars.map(b => b.work)); const best = bars.reduce((a, b) => b.work > a.work ? b : a, bars[0]);
+  const dense = bars.length > 12;
+  return `<div class="sum-chart ${dense ? 'dense' : ''}" role="img" aria-label="Время на дела по ${s.per === 'year' ? 'месяцам' : 'дням'}">
+    ${bars.map((b, i) => `<button class="sb ${b.future ? 'future' : ''}" data-act="sumBar" data-t="${esc(`${b.tip}: ${b.work ? durTxt(b.work) + ' дел' : 'дел нет'}${b.rest ? ', отдых ' + durTxt(b.rest) : ''}`)}">
+      ${b === best && b.work ? `<em class="num">${b.work >= 60 ? String(Math.round(b.work / 6) / 10).replace('.', ',') + ' ч' : b.work + ' м'}</em>` : ''}
+      <i style="height:${b.work ? Math.max(4, b.work / max * 100) : 0}%"></i>
+      <small>${!dense || i % 5 === 0 || i === bars.length - 1 ? b.label : ''}</small></button>`).join('')}</div>
+    <div class="sum-note">Время на дела по ${s.per === 'year' ? 'месяцам' : 'дням'}, без отдыха. Нажми на столбик — подробности.</div>`;
+}
+function summaryHtml(d) {
+  const s = summarize(d.per, d.k); const prevK = shiftPeriod(d.per, d.k, -1); const prev = summarize(d.per, prevK);
+  const idx = PERS.findIndex(p => p[0] === d.per); const future = s.from > today();
+  const canNext = shiftPeriod(d.per, d.k, 1) <= today() || periodRange(d.per, shiftPeriod(d.per, d.k, 1))[0] <= today();
+  const photo = DX(d.per === 'day' ? TOD_INFO[TOD()].photo : d.per === 'week' ? 'marina' : d.per === 'month' ? 'burj-khalifa' : 'fountain');
+  const diff = prev.work || s.work ? s.work - prev.work : null;
+  const order = CATS.map(c => c.id).filter(id => s.cats[id]).sort((a, b) => (a === 'rest') - (b === 'rest') || s.cats[b].min - s.cats[a].min);
+  const maxCat = Math.max(1, ...order.map(id => s.cats[id].min));
+  const catRows = order.map(id => { const c = s.cats[id]; const items = Object.values(c.items).sort((a, b) => b.min - a.min);
+    return `<div class="cat-row"><div class="cr-h"><i style="background:${catColor(id)}"></i><b>${esc(CAT(id).name)}</b><span class="num">${durTxt(c.min)}</span></div>
+      <div class="cr-bar"><i style="width:${c.min / maxCat * 100}%;background:${catColor(id)}"></i></div>
+      <div class="cr-items">${items.slice(0, 6).map(it => `<span>${esc(it.title)} <b class="num">${durTxt(it.min)}</b>${it.n > 1 && d.per !== 'day' ? ` <small>×${it.n}</small>` : ''}</span>`).join('')}${items.length > 6 ? `<span>и ещё ${items.length - 6}</span>` : ''}</div></div>`; }).join('');
+  const word = PER_WORD[d.per];
+  const lead = d.per === 'day' ? (d.k === today() ? 'Сегодня ты занимался делами' : 'В этот день ты занимался делами') : `За ${word[0]} ты занимался делами`;
+  return `<div class="sum-hero"><div class="ph" style="background-image:url('${img(photo.id)}')"></div><div class="tx"><small>${d.auto ? 'Время подвести итоги' : 'Итоги'}</small><h3>${esc(periodTitle(d.per, d.k))}</h3></div></div>
+    <div class="seg" style="margin-top:14px"><span class="pill" style="width:calc((100% - 8px) / 4);transform:translateX(${idx * 100}%)"></span>${PERS.map(([v, n]) => `<button class="${d.per === v ? 'on' : ''}" data-act="sumPer" data-v="${v}">${n}</button>`).join('')}</div>
+    <div class="row sum-nav"><button class="btn sm" data-act="sumNav" data-v="-1" aria-label="Раньше">‹</button><span>${d.per === 'day' ? esc(fmtShort(d.k)) : `${esc(fmtShort(s.from))} — ${esc(fmtShort(s.to))}`}</span><button class="btn sm" data-act="sumNav" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>›</button></div>
+    ${future ? '<div class="panel empty">Этот период ещё не наступил.</div>' : `
+    <div class="sum-big"><small>${esc(lead)}</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
+      ${diff !== null && prev.counted ? `<span class="delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${durTxt(Math.abs(diff))} ${diff >= 0 ? 'больше' : 'меньше'}, чем ${PREV_WORD[d.per]}</span>` : ''}</div>
+    <div class="stats sum-stats">
+      <div class="stat"><b class="num">${s.done}<small>/${s.total}</small></b><span>сделано дел</span></div>
+      <div class="stat"><b class="num">${s.rest ? durShort(s.rest) : '0'}</b><span>отдых</span></div>
+      ${d.per === 'day' ? `<div class="stat ${s.missed ? 'bad' : ''}"><b class="num">${s.missed}</b><span>упущено</span></div>` : `<div class="stat"><b class="num">${s.full}<small>/${s.counted}</small></b><span>${plural(s.full, 'день', 'дня', 'дней')} с башней</span></div>`}
+    </div>
+    <p class="sum-verdict">${esc(summaryVerdict(s, prev))}</p>
+    <div class="sec" style="margin-top:18px"><div class="sec-h"><h2>На что ушло время</h2><span class="aside">${durTxt(s.work + s.rest)}</span></div>
+      ${catRows || '<div class="panel empty">Отметь сделанные дела — и тут появится, сколько времени ушло на учёбу, спорт, работу и отдых.</div>'}
+      <div class="sum-note">Время считается по длительности отмеченных дел. Отдых — дела «Отдых» и таймер лаунжа.</div></div>
+    ${d.per !== 'day' ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По ${d.per === 'year' ? 'месяцам' : 'дням'}</h2></div>${sumChart(s)}</div>` : ''}
+    ${s.notDone.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Не сделано</h2><span class="aside">${s.notDone.length}</span></div><div class="cr-items">${s.notDone.map(i => `<span class="${i.missed ? 'miss' : ''}">${esc(i.title)}</span>`).join('')}</div></div>` : ''}
+    ${s.steps || s.kept || s.broken || s.goals.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Ещё</h2></div><div class="panel sum-more">
+      ${s.goals.length ? `<div>Цели ${d.per === 'week' ? 'недели' : d.per === 'month' ? 'месяца' : 'года'}: <b class="num">${s.goals.filter(t => t.done).length} из ${s.goals.length}</b></div>` : ''}
+      ${s.steps ? `<div>Шагов к мечте: <b class="num">${s.steps}</b></div>` : ''}
+      ${s.kept || s.broken ? `<div>Слово: сдержано <b class="num">${s.kept}</b>, нарушено <b class="num">${s.broken}</b></div>` : ''}</div></div>` : ''}`}
+    <div class="row" style="margin-top:20px">${d.per === 'day' && !future ? `<button class="btn sm" data-act="sumLog">${ICON.plus} Записать, чем занимался</button>` : ''}<span style="flex:1"></span><button class="btn gold" data-act="sheetClose">${d.auto ? 'Понял' : 'Закрыть'}</button></div>`;
+}
+
 // ============ Шторки ============
 let sheet = null;
 function openSheet(type, data = {}) { sheet = { type, data: JSON.parse(JSON.stringify(data || {})) }; renderSheet(); }
-function closeSheet() { const bg = $('.sheet-bg'); sheet = null; if (!bg) return; bg.classList.add('closing'); setTimeout(() => { if (!sheet) $('#sheetRoot').innerHTML = ''; }, 280); }
+function closeSheet() { const bg = $('.sheet-bg'); const wasAuto = sheet?.type === 'summary' && sheet.data.auto; sheet = null; if (wasAuto) setTimeout(showNextReview, 700); if (!bg) return; bg.classList.add('closing'); setTimeout(() => { if (!sheet) $('#sheetRoot').innerHTML = ''; }, 280); }
 const opt = (g, v, label, on) => `<button type="button" class="opt ${on ? 'on' : ''}" data-act="opt" data-g="${g}" data-v="${v}">${label}</button>`;
 function readInputs() { if (!sheet) return; $$('#sheetRoot [id^="f"]').forEach(el => { sheet.data['_' + el.id] = el.value; }); }
 function restoreInputs() { $$('#sheetRoot [id^="f"]').forEach(el => { const v = sheet.data['_' + el.id]; if (v !== undefined) el.value = v; }); }
@@ -478,16 +651,32 @@ function renderSheet(keep) {
   if (sheet.type === 'task') {
     d.when ||= 'today'; d.repeat ||= 'none'; d.dur ||= 30; if (d.key === undefined) d.key = true;
     const scoped = ['week', 'month'].includes(d.when) && d.kind !== 'habit';
+    const guess = CAT(guessCat(d._fTitle ?? d.title)).name;
+    const catField = `<div class="field"><span>Сфера · для итогов</span><div class="opts">${opt('cat', '', `Авто · ${esc(guess)}`, !d.cat)}${CATS.map(c => opt('cat', c.id, esc(c.name), d.cat === c.id)).join('')}</div></div>`;
+    if (d.log) {
+      html = `<h3>Чем ты занимался?</h3>
+      <label class="field"><span>Занятие</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: математика"></label>
+      <div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fStart" value="${esc(d.start || '')}"></label>
+        <div class="field"><span>Сколько</span><select class="inp" id="fDur">${[15, 30, 45, 60, 90, 120, 180, 240].map(m => `<option value="${m}" ${+d.dur === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div></div>
+      ${catField}
+      <div style="font-size:12px;color:var(--muted);margin:-6px 2px 14px;line-height:1.55">Запишется как сделанное дело за ${esc(fmtShort(d.date || today()))} и попадёт в итоги.</div>
+      ${sheetBtns(false)}`;
+    } else
     html = `<h3>${d.id ? 'Изменить дело' : 'Новое дело'}</h3>
       <label class="field"><span>Что сделать</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: тренировка"></label>
       ${d.kind === 'habit' ? '' : `<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
       ${scoped ? '' : `<div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fStart" value="${esc(d.start || '')}"></label>
-        <div class="field"><span>Длительность</span><select class="inp" id="fDur">${[15, 30, 45, 60, 90, 120, 180].map(m => `<option value="${m}" ${+d.dur === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div></div>
+        <div class="field"><span>Длительность</span><select class="inp" id="fDur">${[15, 30, 45, 60, 90, 120, 180, 240].map(m => `<option value="${m}" ${+d.dur === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div></div>
         ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
-        <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', `Бонус · +${S.settings.perTask} мин`, !d.key)}</div></div>`}
+        <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', `Бонус · +${S.settings.perTask} мин`, !d.key)}</div></div>
+        ${catField}`}
       ${S.dreams.length && d.kind !== 'habit' ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
       ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(+d.dur)}</button>` : ''}
       ${sheetBtns(!!d.id)}`;
+  } else if (sheet.type === 'summary') {
+    const own = pendingReviews().find(([per, k]) => per === d.per && reviewKey(per, k) === reviewKey(d.per, d.k));
+    if (own) { S.reviewed[reviewKey(d.per, d.k)] = Date.now(); save(); }
+    html = summaryHtml(d);
   } else if (sheet.type === 'dreamEdit') {
     d.horizon ||= 'year';
     html = `<h3>${d.id ? 'Изменить мечту' : 'Новая мечта'}</h3>
@@ -537,6 +726,8 @@ function renderSheet(keep) {
       <label class="field"><span>За бонусное</span><input class="inp" type="number" inputmode="numeric" min="0" max="120" id="fPer" value="${st.perTask}"></label></div>
       <div class="field"><span>Тон за пропуски</span><div class="opts">${opt('tone', 'hard', 'Жёсткий', d.tone === 'hard')}${opt('tone', 'soft', 'Мягкий', d.tone === 'soft')}</div></div>
       <div class="field"><span>Оформление</span><div class="opts">${opt('theme', 'auto', 'По времени суток', (d.theme || st.theme || 'auto') === 'auto')}${opt('theme', 'light', 'Всегда день', (d.theme || st.theme) === 'light')}${opt('theme', 'dark', 'Всегда ночь', (d.theme || st.theme) === 'dark')}</div></div>
+      <div class="field"><span>Итоги дня сами</span><div class="opts">${opt('autoReview', '1', 'Показывать', (d.autoReview ?? (st.autoReview ? '1' : '0')) === '1')}${opt('autoReview', '0', 'Не показывать', (d.autoReview ?? (st.autoReview ? '1' : '0')) === '0')}</div>
+        <div class="grid2" style="align-items:center"><input class="inp" type="time" id="fReviewAt" value="${esc(st.reviewAt || '21:00')}" aria-label="Время итогов"><div style="font-size:12px;color:var(--muted);line-height:1.45">Во сколько подводить итоги дня. Итоги недели — в воскресенье, месяца — в последний день.</div></div></div>
       <div class="field"><span>Резервная копия</span><div class="row"><button class="btn sm" data-act="backup">Скопировать копию</button><button class="btn sm" data-act="restore">Вставить копию</button></div>
         <div style="font-size:12px;color:var(--muted);line-height:1.55">Всё хранится внутри этой иконки. Удалишь иконку — всё сотрётся. Раз в неделю копируй копию в «Заметки». Фото в копию не входят.</div></div>
       ${sheetBtns(false)}
@@ -557,14 +748,16 @@ function sheetSave() {
     const start = d._fStart || '', dur = +(d._fDur || d.dur || 30);
     if (d.kind === 'habit' || (!d.id && d.repeat !== 'none' && !['week', 'month'].includes(d.when))) {
       const h = d.kind === 'habit' ? S.habits.find(x => x.id === d.id) : { id: uid(), from: today(), created: Date.now() };
-      Object.assign(h, { title, start, dur, key: d.key, days: DAYS_BY[d.repeat] || DAYS_BY.daily });
+      Object.assign(h, { title, start, dur, key: d.key, days: DAYS_BY[d.repeat] || DAYS_BY.daily, cat: d.cat || null });
       if (d.kind !== 'habit') { S.habits.push(h); toast('Привычка создана — будет появляться сама'); }
     } else {
       const task = d.id ? S.tasks.find(x => x.id === d.id) : { id: uid(), created: Date.now(), done: false };
       const scope = d.when === 'week' ? 'week' : d.when === 'month' ? 'month' : 'day';
-      const date = d.when === 'today' ? today() : d.when === 'tomorrow' ? addDays(today(), 1) : d.when === 'date' ? (d._fDate || today()) : null;
-      Object.assign(task, { title, scope, date, period: scope === 'week' ? wkey(today()) : scope === 'month' ? mkey() : null, key: scope === 'day' ? d.key : true, start: scope === 'day' ? start : '', dur, dreamId: d._fDream || null });
+      const date = d.when === 'today' ? today() : d.when === 'tomorrow' ? addDays(today(), 1) : d.when === 'date' ? (d._fDate || d.date || today()) : null;
+      Object.assign(task, { title, scope, date, period: scope === 'week' ? wkey(today()) : scope === 'month' ? mkey() : null, key: scope === 'day' ? d.key : true, start: scope === 'day' ? start : '', dur, dreamId: d._fDream || null, cat: d.cat || null });
+      if (d.log) Object.assign(task, { done: true, doneAt: Date.now(), key: false, logged: true });
       if (!d.id) S.tasks.push(task);
+      if (d.back) { save(); render(); openSheet('summary', d.back); toast(`Записано: ${title} · ${durTxt(dur)}`); return; }
     }
   } else if (t === 'dreamEdit') {
     const title = (d._fTitle || '').trim(); if (!title) return toast('Напиши мечту', true);
@@ -584,7 +777,7 @@ function sheetSave() {
     Object.assign(r, { title, minutes: Math.max(5, Math.min(240, parseInt(d._fMin, 10) || 30)), url });
     if (!d.id) S.rewards.push(r);
   } else if (t === 'settings') {
-    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto' });
+    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto', reviewAt: d._fReviewAt || S.settings.reviewAt || '21:00', autoReview: d.autoReview ? d.autoReview === '1' : S.settings.autoReview });
   }
   save(); closeSheet(); render();
 }
@@ -599,9 +792,9 @@ function sheetDelete() {
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
-  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
+  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, cat: h.cat || '', repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
   const t = S.tasks.find(x => x.id === id); if (!t) return;
-  openSheet('task', { id: t.id, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
+  openSheet('task', { id: t.id, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, cat: t.cat || '', dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
 }
 
 // Просмотр фото
@@ -646,6 +839,11 @@ document.addEventListener('click', e => {
     case 'dubaiPick': openSheet('dubaiPick', { id: sheet.data.id }); break;
     case 'backToDream': openSheet('dream', { id: sheet.data.id }); break;
     case 'pickDubai': { const g = S.dreams.find(x => x.id === sheet.data.id); if (g) { const pid = img(id); if (!g.photos.includes(pid)) g.photos.push(pid); if (!g.cover) { g.cover = pid; g.coverAr = DX(id).ar; } save(); render(); toast('Фото добавлено к мечте'); openSheet('dream', { id: g.id }); } break; }
+    case 'summary': openSheet('summary', { per: v, k: a.dataset.k || today() }); break;
+    case 'sumPer': sheet.data.per = v; renderSheet(true); break;
+    case 'sumNav': { const nk = shiftPeriod(sheet.data.per, sheet.data.k, +v); if (periodRange(sheet.data.per, nk)[0] > today()) break; sheet.data.k = nk > today() && sheet.data.per === 'day' ? today() : nk; renderSheet(true); $('.sheet')?.scrollTo({ top: 0 }); break; }
+    case 'sumBar': toast(a.dataset.t); break;
+    case 'sumLog': { const b = { per: sheet.data.per, k: sheet.data.k }; openSheet('task', { log: true, when: 'date', date: sheet.data.k, back: b, dur: 60, key: false }); break; }
     case 'postcard': showPostcard(id); break;
     case 'lockedCard': toast(`Открытка откроется через ${v} ${plural(+v, 'идеальный день', 'идеальных дня', 'идеальных дней')}`); break;
     case 'focus': { const dd = sheet.data; closeSheet(); setTimeout(() => startFocus(dd.kind === 'habit' ? 'habit' : 'task', dd.id, dd.day), 200); break; }
@@ -692,11 +890,12 @@ document.addEventListener('submit', e => {
   save(); render(); $(`[data-form="${kind}"] input`)?.focus();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = $('.lightbox'); if (lb) lb.remove(); else if (sheet) closeSheet(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); setTimeout(showNextReview, 900); } });
 // Каждую минуту: пропуски по времени, линия «сейчас», смена дня
 let lastMin = nowMin(), lastDay = today();
-setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); } }, 20000);
+setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); showNextReview(); } }, 20000);
 
 render();
 requestAnimationFrame(moveRunner);
+setTimeout(showNextReview, 1200);
 })();
