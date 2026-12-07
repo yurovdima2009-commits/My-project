@@ -1,5 +1,5 @@
 // «Заслужил» · Dubai Night — трекер дня.
-// Расписание по времени → каждое дело зажигает этаж башни → все этажи горят → открывается Лаунж (TikTok, YouTube, игры).
+// Расписание по времени → каждое дело зажигает этаж башни → все этажи горят → идеальный день, трофеи и открытки Дубая.
 // Пропустил дело — фото мечты блекнет и звучит жёсткая правда. Данные: localStorage (zs_v1) + фото в IndexedDB.
 (() => {
 'use strict';
@@ -70,17 +70,10 @@ async function hydratePhotos(root = document) {
 
 // ============ Данные ============
 const KEY = 'zs_v1';
-const DEFAULT_REWARDS = [
-  { id: 'r1', title: 'TikTok', minutes: 30, url: 'https://www.tiktok.com/' },
-  { id: 'r2', title: 'YouTube', minutes: 30, url: 'https://m.youtube.com/' },
-  { id: 'r3', title: 'Игры', minutes: 45, url: '' },
-  { id: 'r4', title: 'Сериал', minutes: 45, url: '' },
-  { id: 'r5', title: 'Соцсети', minutes: 20, url: 'https://www.instagram.com/' },
-];
 const fresh = () => ({
   tasks: [], habits: [], habitLog: {}, dreams: [], promises: [],
-  rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), sessions: [], active: null, celebrated: {},
-  settings: { name: '', base: 60, perTask: 5, tone: 'hard', dayEnd: 240 },
+  celebrated: {}, trophies: null,
+  settings: { name: '', tone: 'hard', dayEnd: 240 },
   ui: { tab: 'day', plan: 'day', planDate: today(), weekOf: today(), monthOf: today().slice(0, 7), archive: false },
 });
 let S;
@@ -90,9 +83,10 @@ S.settings = Object.assign(fresh().settings, S.settings); S.ui = Object.assign(f
 if (Array.isArray(S.goals)) { S.goals.forEach(g => S.dreams.push({ ...g, photos: [], cover: null, price: '', main: false })); delete S.goals; }
 S.tasks.forEach(t => { if (t.time && !t.start) t.start = t.time; if (!t.dur) t.dur = 30; if (t.goalId && !t.dreamId) t.dreamId = t.goalId; if (t.stepRef?.goalId) t.stepRef.dreamId = t.stepRef.goalId; });
 S.habits.forEach(h => { if (h.time && !h.start) h.start = h.time; if (!h.dur) h.dur = 30; });
-if (!['day', 'plan', 'dreams', 'word', 'lounge'].includes(S.ui.tab)) S.ui.tab = 'day';
+if (S.ui.tab === 'lounge') S.ui.tab = 'trophy';
+if (!['day', 'plan', 'dreams', 'word', 'trophy'].includes(S.ui.tab)) S.ui.tab = 'day';
 let saveT;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить: память переполнена', true); } }, 120); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { checkTrophies(); } catch (e) {} try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить: память переполнена', true); } }, 120); };
 
 // ============ Сферы: на что уходит время ============
 const CATS = [
@@ -137,13 +131,6 @@ function dayStats(k) {
   return { items, total: keys.length, done, missed: items.filter(i => i.missed && i.key).length, pct: keys.length ? Math.round(done / keys.length * 100) : 0, open: keys.length > 0 && done === keys.length, bonusDone: items.filter(i => !i.key && i.done).length };
 }
 function streak() { let n = 0, k = today(); if (!dayStats(k).open) k = addDays(k, -1); for (let i = 0; i < 3650 && dayStats(k).open; i++) { n++; k = addDays(k, -1); } return n; }
-function bank(k = today()) {
-  const st = dayStats(k);
-  const steps = S.dreams.reduce((n, g) => n + g.steps.filter(s => s.doneAt && dayOf(s.doneAt) === k).length, 0);
-  const earned = st.open ? S.settings.base + st.bonusDone * S.settings.perTask + steps * 10 : 0;
-  const spent = S.sessions.filter(s => s.date === k).reduce((a, s) => a + s.used, 0) + (S.active?.date === k ? Math.min(S.active.minutes, Math.ceil((Date.now() - S.active.start) / 6e4)) : 0);
-  return { earned, left: Math.max(0, earned - spent), open: st.open, st };
-}
 const honesty = () => { const k = S.promises.filter(p => p.status === 'kept').length, b = S.promises.filter(p => p.status === 'broken').length; return k + b ? Math.round(k / (k + b) * 100) : null; };
 const mainDream = () => S.dreams.find(d => d.main && !d.doneAt) || S.dreams.find(d => !d.doneAt) || null;
 const daysTo = k => Math.ceil((dparse(k) - dparse(today())) / 864e5);
@@ -165,14 +152,8 @@ const dubaiTime = () => { const d = new Date(Date.now() + (new Date().getTimezon
 const DX = id => (window.DUBAI || []).find(p => p.id === id) || (window.DUBAI || [])[0];
 const img = id => `img/${id}.jpg`;
 const credit = p => p ? `Фото: ${esc(p.author)}, ${esc(p.license)}` : '';
-const TAB_PHOTO = { plan: 'marina', dreams: 'coast', word: 'al-fahidi', lounge: 'burj-al-arab-night' };
+const TAB_PHOTO = { plan: 'marina', dreams: 'coast', word: 'al-fahidi', trophy: 'burj-al-arab-night' };
 const postcardsOpen = () => Object.keys(S.celebrated).length;
-function passPhoto(r, i) {
-  const t = (r.title || '').toLowerCase();
-  if (/tik/.test(t)) return 'downtown-night'; if (/you/.test(t)) return 'marina'; if (/игр|game|brawl|роблокс|minecraft/.test(t)) return 'waterfront';
-  if (/сериал|фильм|кино|netflix/.test(t)) return 'burj-al-arab-night'; if (/соц|insta|вк|telegram/.test(t)) return 'jbr';
-  const ids = ['fountain', 'jbr', 'creek-abra', 'camels', 'coast']; return ids[i % ids.length];
-}
 const settingsBtn = `<button class="round" data-act="settings" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
 const clockChip = () => `<span class="chip"><span class="dot"></span>Дубай <b class="num" data-dxclock>${dubaiTime()}</b></span>`;
 const band = (tab, eyebrow, title) => { const p = DX(TAB_PHOTO[tab]); return `<header class="band"><div class="ph" style="background-image:url('${img(p.id)}')"></div><div class="bar">${clockChip()}<span style="flex:1"></span>${settingsBtn}</div><div class="ttl"><small>${esc(eyebrow)}</small><h1>${esc(title)}</h1></div></header>`; };
@@ -205,7 +186,7 @@ function toggleItem(kind, id, k) {
   save();
   if (k === today()) {
     const st = dayStats(k);
-    if (nowDone && st.open && !S.celebrated[k]) { S.celebrated[k] = Date.now(); save(); setTimeout(() => { fireworks(); toast('Все этажи горят. Лаунж открыт'); }, 350); }
+    if (nowDone && st.open && !S.celebrated[k]) { S.celebrated[k] = Date.now(); save(); setTimeout(() => { fireworks(); toast('Все этажи горят. Идеальный день'); }, 350); }
     else if (!st.open && S.celebrated[k]) { delete S.celebrated[k]; save(); }
   }
   if (nowDone && navigator.vibrate) navigator.vibrate(12);
@@ -239,9 +220,9 @@ function render() {
   applyTheme();
   const tab = S.ui.tab; const entering = tab !== lastTab; lastTab = tab;
   const tl = $('.tl-scroll'); keepScroll = !entering && tl ? tl.scrollTop : null;
-  ({ day: vDay, plan: vPlan, dreams: vDreams, word: vWord, lounge: vLounge }[tab] || vDay)();
+  ({ day: vDay, plan: vPlan, dreams: vDreams, word: vWord, trophy: vTrophies }[tab] || vDay)();
   app.firstElementChild?.classList.toggle('still', !entering);
-  moveRunner(); renderTimer(); hydratePhotos(app);
+  moveRunner(); hydratePhotos(app);
   const tl2 = $('.tl-scroll');
   if (tl2) { if (keepScroll !== null) tl2.scrollTop = keepScroll; else { tl2.style.scrollBehavior = 'auto'; tl2.scrollTop = Math.max(0, (tl2.dataset.focus || 0) - 90); tl2.style.scrollBehavior = ''; } }
   if (entering) window.scrollTo({ top: 0 });
@@ -298,7 +279,7 @@ const quickAdd = (form, ph) => `<form class="quick" data-form="${form}"><input n
 const QUOTES = ['Дисциплина — это помнить, чего ты хочешь.', 'Город в пустыне построили люди, которые не ждали удобного момента.', 'Сначала дело. Потом — заслуженный отдых.', 'Мечта без расписания — просто желание.', 'Каждое сделанное дело — этаж твоей башни.'];
 
 function vDay() {
-  const k = today(); const st = dayStats(k); const b = bank(k); const d = mainDream();
+  const k = today(); const st = dayStats(k); const d = mainDream();
   const y = dayStats(addDays(k, -1)); const sk = streak(); const hon = honesty();
   const gs = Math.min(1, st.missed * .34);
   const left = st.total - st.done;
@@ -323,7 +304,7 @@ function vDay() {
   </section>
   ${st.missed ? `<div class="verdict"><span class="mark">!</span><div><p>${esc(verdict(st.missed, d))}</p><small>Упущено: ${st.missed} ${plural(st.missed, 'дело', 'дела', 'дел')}. Сделай их — и цвет мечты вернётся.</small></div></div>`
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
-  ${st.open ? `<button class="btn sunset block" style="margin-top:12px" data-act="tab" data-v="lounge">Лаунж открыт · ${b.left} мин отдыха</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до лаунжа</span></span></div>` : ''}
+  ${st.open ? `<button class="perfect" data-act="tab" data-v="trophy"><span>★</span>Все этажи горят — идеальный день</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до вершины</span></span></div>` : ''}
   ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Подвести итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
     ${timeline(k)}
@@ -413,24 +394,93 @@ function vWord() {
   </div>`;
 }
 
-function vLounge() {
-  const b = bank(); const st = b.st; const left = st.total - st.done;
-  const week = S.sessions.filter(s => s.date >= addDays(today(), -6)); const weekMin = week.reduce((a, s) => a + s.used, 0);
-  const got = postcardsOpen(); const all = window.DUBAI || [];
-  app.innerHTML = `<div class="view">${band('lounge', b.open ? 'доступ открыт' : 'доступ закрыт', 'Лаунж')}<div style="height:16px"></div>
-    <div class="panel wallet"><div class="big num" style="${b.open ? '' : 'color:var(--faint)'}">${b.open ? b.left : 0}</div><div style="flex:1;font-size:13px;color:var(--muted);line-height:1.5">${b.open ? 'минут отдыха на сегодня. Ты их заработал.' : !st.total ? 'Составь расписание на сегодня и выполни его — лаунж откроется.' : `Зажги ещё ${left} ${plural(left, 'этаж', 'этажа', 'этажей')} башни, чтобы войти.`}</div></div>
-    <div class="sec"><div class="sec-h"><h2>Пропуска</h2><span class="aside">${S.rewards.length}</span></div>
-    <div class="passes">${S.rewards.map((r, i) => `<button class="pass ${b.open && b.left > 0 ? '' : 'locked'}" data-act="useReward" data-id="${r.id}"><div class="ph" style="background-image:url('${img(passPhoto(r, i))}')"></div><div class="main"><div class="kicker">${b.open ? 'Lounge access' : 'Закрыто'}</div><div class="name">${esc(r.title)}</div><div class="sub">${r.url ? 'Откроется сразу' : 'Таймер отдыха'}</div></div><div class="stub"><b class="num">${r.minutes}</b><small>МИН</small></div></button>`).join('')}</div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="newReward">${ICON.plus} Свой пропуск</button><button class="btn sm line" data-act="pickReward">Изменить</button></div></div>
+// ============ Трофеи: уровень, достижения, рекорды, город дней ============
+const LEVELS = [[0, 'Турист'], [5, 'Гость города'], [15, 'Житель Дейры'], [40, 'Резидент'], [80, 'Владелец виллы'], [150, 'Инвестор'], [250, 'Миллионер'], [400, 'Шейх'], [600, 'Легенда Дубая']];
+const ACH = [
+  { id: 'first', icon: '🏗️', name: 'Первый этаж', desc: 'Сделать первое дело', ok: s => s.doneN >= 1 },
+  { id: 'perfect', icon: '🌇', name: 'Идеальный день', desc: 'Зажечь всю башню', ok: s => s.perfect >= 1 },
+  { id: 'week', icon: '🔥', name: 'Неделя огня', desc: '7 идеальных дней подряд', ok: s => s.bestStreak >= 7 },
+  { id: 'month', icon: '💎', name: 'Месяц силы', desc: '30 идеальных дней подряд', ok: s => s.bestStreak >= 30 },
+  { id: 'night', icon: '🦉', name: 'Ночная сова', desc: 'Закончить дело после полуночи', ok: s => s.night },
+  { id: 'early', icon: '🌅', name: 'Ранняя пташка', desc: 'Сделать дело до 7 утра', ok: s => s.early },
+  { id: 'deep', icon: '🎯', name: 'Глубокий фокус', desc: 'Одно дело на 3 часа и больше', ok: s => s.deep },
+  { id: 'marathon', icon: '🏃', name: 'Марафон', desc: '5 часов дел за один день', ok: s => s.bestDay.min >= 300 },
+  { id: 'study10', icon: '📚', name: 'Студент', desc: '10 часов учёбы', ok: s => s.study >= 600 },
+  { id: 'study100', icon: '🎓', name: 'Профессор', desc: '100 часов учёбы', ok: s => s.study >= 6000 },
+  { id: 'sport10', icon: '💪', name: 'Атлет', desc: '10 тренировок', ok: s => s.sportN >= 10 },
+  { id: 'word5', icon: '🤝', name: 'Человек слова', desc: 'Сдержать 5 обещаний', ok: s => s.kept >= 5 },
+  { id: 'step', icon: '✨', name: 'Мечтатель', desc: 'Сделать шаг к мечте', ok: s => s.steps >= 1 },
+  { id: 'dream', icon: '🏆', name: 'Мечта сбылась', desc: 'Исполнить мечту', ok: s => s.dreamDone },
+];
+function lifeStats() {
+  const t = today(); const set = new Set(Object.keys(S.habitLog));
+  S.tasks.forEach(x => { if (x.scope === 'day' && x.date) set.add(x.date); });
+  S.habits.forEach(h => h.from && set.add(h.from));
+  let start = [...set].filter(k => k <= t).sort()[0] || t; if (start < addDays(t, -730)) start = addDays(t, -730);
+  const st = { work: 0, study: 0, sportN: 0, doneN: 0, perfect: 0, bestStreak: 0, bestDay: { min: 0, k: null }, night: false, early: false, deep: false, days: {} };
+  let run = 0;
+  for (let k = start; k <= t; k = addDays(k, 1)) {
+    const items = dayItems(k); let w = 0;
+    items.forEach(i => {
+      if (!i.done) return; st.doneN++;
+      if (i.cat !== 'rest') { w += i.dur; if (i.dur >= 180) st.deep = true; }
+      if (i.cat === 'study') st.study += i.dur; if (i.cat === 'sport') st.sportN++;
+      const sm = startMin(i.start); if (sm !== null) { if (sm + i.dur > 1440) st.night = true; if (sm < 7 * 60) st.early = true; }
+    });
+    st.work += w; st.days[k] = { w, done: items.filter(i => i.done).length, total: items.length };
+    if (w > st.bestDay.min) st.bestDay = { min: w, k };
+    const keys = items.filter(i => i.key); const open = keys.length > 0 && keys.every(i => i.done); st.days[k].open = open;
+    if (open) { st.perfect++; run++; st.bestStreak = Math.max(st.bestStreak, run); } else if (k !== t) run = 0;
+  }
+  st.kept = S.promises.filter(p => p.status === 'kept').length;
+  st.steps = S.dreams.reduce((n, g) => n + g.steps.filter(x => x.done).length, 0);
+  st.dreamDone = S.dreams.some(g => g.doneAt);
+  return st;
+}
+const levelOf = min => { const h = min / 60; let i = 0; LEVELS.forEach(([need], j) => { if (h >= need) i = j; }); return i; };
+// Новые трофеи и уровни — с салютом. В первый раз всё заработанное отмечается молча.
+function checkTrophies() {
+  const s = lifeStats(); const got = ACH.filter(a => a.ok(s)).map(a => a.id); const lv = levelOf(s.work);
+  if (!S.trophies) { S.trophies = { _level: lv }; got.forEach(id => S.trophies[id] = Date.now()); return; }
+  const fresh = got.filter(id => !S.trophies[id]); fresh.forEach(id => S.trophies[id] = Date.now());
+  const up = lv > (S.trophies._level ?? 0); S.trophies._level = Math.max(lv, S.trophies._level ?? 0);
+  if (fresh.length || up) setTimeout(() => { fireworks(); toast(up ? `Новый уровень: ${LEVELS[lv][1]}` : `Новый трофей: ${ACH.find(a => a.id === fresh[0]).icon} ${ACH.find(a => a.id === fresh[0]).name}`, false, 3600); }, 600);
+}
+function skyline(s) {
+  const n = 14, W = 340, H = 150, gap = 5, bw = (W - gap * (n - 1)) / n, base = H - 16;
+  const days = Array.from({ length: n }, (_, i) => addDays(today(), i - n + 1));
+  const max = Math.max(120, ...days.map(k => s.days[k]?.w || 0));
+  return `<svg class="skyline" viewBox="0 0 ${W} ${H}" role="img" aria-label="Твой город за 14 дней: высота дома — время на дела">${days.map((k, i) => {
+    const d = s.days[k] || { w: 0, done: 0, total: 0 }; const x = i * (bw + gap); const h = d.w ? 14 + d.w / max * (base - 34) : 6; const y = base - h;
+    const rows = Math.max(0, Math.floor((h - 8) / 9)); const lit = d.total ? Math.round(rows * 2 * d.done / d.total) : 0; let win = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++) { const idx = r * 2 + c; win += `<rect x="${x + 3 + c * ((bw - 8) / 2 + 2)}" y="${base - 8 - (r + 1) * 9 + 3}" width="${(bw - 8) / 2}" height="4" rx="1" class="${idx < lit ? 'lw' : 'dw'}"/>`; }
+    return `<g data-act="skyDay" data-t="${esc(`${cap(fmtShort(k))}: ${d.w ? durTxt(d.w) + ' дел' : 'дел нет'}${d.total ? `, сделано ${d.done} из ${d.total}` : ''}${d.open ? ' · идеальный день' : ''}`)}">
+      <rect x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/>
+      ${d.open ? `<path d="M${x + bw / 2} ${y - 16}L${x + bw / 2 + 2} ${y}h-4z" class="spire"/><circle cx="${x + bw / 2}" cy="${y - 17}" r="2" class="lw"/>` : ''}
+      <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" class="bld ${k === today() ? 'now' : ''}"/>${win}
+      <text x="${x + bw / 2}" y="${H - 3}" text-anchor="middle">${WD[dparse(k).getDay()]}</text></g>`; }).join('')}
+    <line x1="0" y1="${base}" x2="${W}" y2="${base}" class="ground"/></svg>`;
+}
+function vTrophies() {
+  const s = lifeStats(); const lv = levelOf(s.work); const next = LEVELS[lv + 1]; const hours = s.work / 60;
+  const pct = next ? (hours - LEVELS[lv][0]) / (next[0] - LEVELS[lv][0]) * 100 : 100;
+  const got = postcardsOpen(); const all = window.DUBAI || []; const ach = ACH.map(a => ({ ...a, on: a.ok(s) })); const nOn = ach.filter(a => a.on).length;
+  app.innerHTML = `<div class="view">${band('trophy', 'уровень · трофеи · рекорды', 'Трофеи')}<div style="height:16px"></div>
+    <div class="panel lvl"><div class="lvl-n"><small>ур.</small><b class="num">${lv + 1}</b></div><div class="lvl-b"><small>Твой статус в Дубае</small><b>${esc(LEVELS[lv][1])}</b>
+      <div class="bar2"><i style="width:${Math.min(100, pct)}%"></i></div>
+      <span>${next ? `ещё <b class="num">${durTxt(Math.max(1, Math.ceil((next[0] - hours) * 60)))}</b> дел до «${esc(next[1])}»` : 'Высший уровень. Ты легенда.'}</span></div></div>
+    <div class="sec"><div class="sec-h"><h2>Твой город</h2><span class="aside">14 дней</span></div>
+      <div class="panel city">${skyline(s)}</div>
+      <div class="sum-note">Каждый день — дом: чем больше сделал, тем он выше. Идеальный день получает шпиль.</div></div>
+    <div class="sec"><div class="sec-h"><h2>Рекорды</h2></div>
+      <div class="stats"><div class="stat"><b class="num">${streak()}</b><span>серия</span></div><div class="stat"><b class="num">${s.bestStreak}</b><span>лучшая серия</span></div><div class="stat"><b class="num">${s.perfect}</b><span>идеальных дней</span></div>
+      <div class="stat"><b class="num">${s.bestDay.min ? durShort(s.bestDay.min) : '—'}</b><span>лучший день</span></div><div class="stat"><b class="num">${durShort(s.study)}</b><span>учёбы всего</span></div><div class="stat"><b class="num">${s.doneN}</b><span>дел сделано</span></div></div></div>
+    <div class="sec"><div class="sec-h"><h2>Достижения</h2><span class="aside">${nOn} из ${ach.length}</span></div>
+      <div class="ach">${ach.map(a => `<button class="ac ${a.on ? 'on' : ''}" data-act="ach" data-t="${esc(`${a.name} — ${a.desc}${a.on ? ' · получено' : ''}`)}"><span class="ic">${a.on ? a.icon : '🔒'}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></button>`).join('')}</div></div>
     <div class="sec"><div class="sec-h"><h2>Открытки Дубая</h2><span class="aside">${Math.min(got, all.length)} из ${all.length}</span></div>
-      <div style="font-size:13px;color:var(--muted);margin:-4px 2px 12px">За каждый день, когда башня горит полностью, открывается новая открытка.</div>
+      <div style="font-size:13px;color:var(--muted);margin:-4px 2px 12px">За каждый идеальный день открывается новая открытка.</div>
       <div class="cards">${all.map((p, i) => i < got ? `<button class="pc" data-act="postcard" data-id="${p.id}"><img src="${img(p.id)}" alt="${esc(p.name)}" loading="lazy"><span class="no">№${i + 1}</span><span class="lbl">${esc(p.name)}</span></button>`
         : `<button class="pc locked" data-act="lockedCard" data-v="${i + 1 - got}"><img src="${img(p.id)}" alt="" loading="lazy"><span class="no">№${i + 1}</span><span class="lbl">Ещё ${i + 1 - got} ${plural(i + 1 - got, 'идеальный день', 'идеальных дня', 'идеальных дней')}</span></button>`).join('')}</div></div>
-    <div class="sec"><div class="sec-h"><h2>Как зарабатываются минуты</h2></div><div class="panel" style="font-size:13.5px;line-height:1.8">
-      Все этажи башни → <b class="accent-text">${S.settings.base} мин</b><br>Бонусное дело → <b class="accent-text">+${S.settings.perTask} мин</b><br>Шаг к мечте → <b class="accent-text">+10 мин</b></div></div>
-    <div class="sec"><div class="sec-h"><h2>Неделя</h2><span class="aside">${weekMin} мин отдыха</span></div>
-      <div class="stats"><div class="stat"><b class="num">${streak()}</b><span>серия</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i))).filter(s => s.open).length}/7</b><span>дней с башней</span></div><div class="stat"><b class="num">${Array.from({ length: 7 }, (_, i) => dayStats(addDays(today(), -i)).missed).reduce((a, x) => a + x, 0)}</b><span>упущено</span></div></div><button class="btn line block" style="margin-top:10px" data-act="summary" data-v="week">Подробные итоги недели</button></div>
-    <div class="sec"><div class="panel" style="font-size:13px;line-height:1.6;color:var(--muted)"><b style="color:var(--text);font:400 20px var(--display);display:block;margin-bottom:4px">Хочешь, чтобы TikTok правда был закрыт?</b>Приложения не могут блокировать другие приложения — это умеет только айфон. Включи «Настройки → Экранное время → Лимиты приложений», поставь TikTok и YouTube на 1 минуту и попроси близкого человека придумать код. Открыл лаунж здесь — попроси ввести код.</div></div>
   </div>`;
 }
 function showPostcard(id) {
@@ -451,30 +501,6 @@ function startFocus(kind, id, day) {
   el.addEventListener('click', e => { const a = e.target.closest('[data-fc]')?.dataset.fc; if (!a) return; clearInterval(focusT); if (a === 'done' && !it.done) { toggleItem(kind, id, day || today()); toast('Этаж зажжён'); } el.remove(); render(); });
 }
 
-// ============ Таймер отдыха ============
-let tick = null, beeped = false;
-function renderTimer() {
-  const a = S.active; const root = $('#timerRoot');
-  if (!a) { root.innerHTML = ''; clearInterval(tick); tick = null; return; }
-  const r = S.rewards.find(x => x.id === a.rewardId) || { title: 'Отдых' };
-  const ms = a.start + a.minutes * 6e4 - Date.now(); const over = ms <= 0;
-  const html = `<div class="timer ${over ? 'over' : ''}"><div class="clock num">${over ? 'Время' : `${pad(Math.floor(ms / 6e4))}:${pad(Math.floor(ms / 1000) % 60)}`}</div><div class="grow">${over ? 'Отдых окончен. Вернись к мечте.' : esc(r.title)}</div>${!over && r.url ? `<a class="btn sm gold" href="${esc(r.url)}" target="_blank" rel="noopener">Открыть</a>` : ''}<button class="btn sm" data-act="stopTimer">${over ? 'Ок' : 'Стоп'}</button></div>`;
-  if (!root.firstElementChild) root.innerHTML = html;
-  else { const c = root.querySelector('.clock'); if (c && !over && !root.querySelector('.over')) c.textContent = `${pad(Math.floor(ms / 6e4))}:${pad(Math.floor(ms / 1000) % 60)}`; else root.innerHTML = html; }
-  if (over && !beeped) { beeped = true; beep(); }
-  if (!tick) tick = setInterval(renderTimer, 1000);
-}
-function startReward(id) {
-  const r = S.rewards.find(x => x.id === id); if (!r) return; const b = bank(); const st = b.st;
-  if (!b.open) { const left = st.total - st.done; return toast(st.total ? `Закрыто. Зажги ещё ${left} ${plural(left, 'этаж', 'этажа', 'этажей')}` : 'Сначала составь расписание на сегодня', true); }
-  if (S.active) return toast('Сначала заверши текущий отдых');
-  if (b.left <= 0) return toast('Минуты на сегодня закончились');
-  const minutes = Math.min(r.minutes, b.left);
-  S.active = { rewardId: r.id, start: Date.now(), minutes, date: today() }; beeped = false; save(); $('#timerRoot').innerHTML = ''; render();
-  toast(`${r.title} · ${minutes} мин. Время пошло`);
-  if (r.url) window.open(r.url, '_blank', 'noopener');
-}
-function stopTimer() { const a = S.active; if (!a) return; S.sessions.push({ rewardId: a.rewardId, date: a.date, used: Math.max(1, Math.min(a.minutes, Math.ceil((Date.now() - a.start) / 6e4))), start: a.start }); S.active = null; save(); render(); }
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .3, .6].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 660 + t * 300; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.16, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .28); o.start(c.currentTime + t); o.stop(c.currentTime + t + .3); }); } catch (e) {} }
 
 // ============ Салют ============
@@ -518,11 +544,6 @@ function periodTitle(per, k) {
   if (per === 'month') return cap(`${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`);
   return `${k.slice(0, 4)} год`;
 }
-function loungeOn(k) {
-  const list = S.sessions.filter(s => s.date === k).map(s => ({ title: (S.rewards.find(r => r.id === s.rewardId) || { title: 'Отдых' }).title, min: s.used }));
-  if (S.active?.date === k) list.push({ title: (S.rewards.find(r => r.id === S.active.rewardId) || { title: 'Отдых' }).title, min: Math.min(S.active.minutes, Math.ceil((Date.now() - S.active.start) / 6e4)) });
-  return list;
-}
 function summarize(per, k) {
   const [from, to] = periodRange(per, k); const end = to < today() ? to : today();
   const cats = {}; const days = []; const notDone = [];
@@ -535,7 +556,6 @@ function summarize(per, k) {
       if (i.done) { done++; add(i.cat, i.title, i.dur); if (i.cat === 'rest') rest += i.dur; else work += i.dur; }
       else { if (i.missed && i.key) missed++; if (per === 'day') notDone.push(i); }
     });
-    loungeOn(d).forEach(l => { add('rest', 'Лаунж: ' + l.title, l.min); rest += l.min; });
     if (dayStats(d).open) full++;
     days.push({ k: d, work, rest, done: items.filter(i => i.done).length, total: items.length });
   }
@@ -581,8 +601,6 @@ function summaryHtml(d) {
   let doneList = '';
   if (d.per === 'day') {
     const rows = dayItems(d.k).filter(i => i.done).map(i => ({ s: startMin(i.start), when: i.start ? `${i.start}–${fromMin((startMin(i.start) + i.dur) % 1440)}` : '', title: i.title, cat: i.cat, min: i.dur }));
-    S.sessions.filter(x => x.date === d.k).forEach(x => { const t = new Date(x.start); const m = t.getHours() * 60 + t.getMinutes(); const sm = m < DAY_END() ? m + 1440 : m;
-      rows.push({ s: sm, when: `${fromMin(m)}–${fromMin((m + x.used) % 1440)}`, title: (S.rewards.find(r => r.id === x.rewardId) || { title: 'Отдых' }).title, cat: 'rest', min: x.used }); });
     rows.sort((a, b) => (a.s ?? 9999) - (b.s ?? 9999));
     doneList = rows.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Что сделал</h2><span class="aside">${rows.length}</span></div><div class="dl">${rows.map(r => `
       <div class="dl-r"><i style="background:${catColor(r.cat)}"></i><span class="dl-w num">${r.when || '—'}</span><b>${esc(r.title)}</b><span class="num">${durTxt(r.min)}</span></div>`).join('')}</div></div>` : '';
@@ -649,7 +667,7 @@ function renderSheet(keep) {
       ${d.kind === 'habit' ? '' : `<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
       ${scoped ? '' : `${timeFields(d)}
         ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
-        <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', `Бонус · +${S.settings.perTask} мин`, !d.key)}</div></div>
+        <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', 'Бонус — по желанию', !d.key)}</div></div>
         ${catField}`}
       ${S.dreams.length && d.kind !== 'habit' ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
       ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(Math.max(1, +d.dur || 30))}</button>` : ''}
@@ -688,21 +706,10 @@ function renderSheet(keep) {
       <div class="field"><span>Перед кем</span><div class="opts">${opt('toKind', 'self', 'Перед собой', d.toKind === 'self')}${opt('toKind', 'other', 'Перед человеком', d.toKind === 'other')}</div>${d.toKind === 'other' ? `<input class="inp" id="fTo" value="${esc(d.to && d.to !== 'себе' ? d.to : '')}" placeholder="Мама, друг Саша…" style="margin-top:8px">` : ''}</div>
       <label class="field"><span>Срок</span><input class="inp" type="date" id="fDue" value="${esc(d.due || '')}"></label>
       ${sheetBtns(!!d.id)}`;
-  } else if (sheet.type === 'reward') {
-    d.minutes ||= 30;
-    html = `<h3>${d.id ? 'Изменить пропуск' : 'Новый пропуск'}</h3>
-      <label class="field"><span>Что</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Brawl Stars"></label>
-      <label class="field"><span>Минут</span><input class="inp" type="number" inputmode="numeric" min="5" max="240" step="5" id="fMin" value="${d.minutes}"></label>
-      <label class="field"><span>Ссылка, чтобы открыть сразу</span><input class="inp" id="fUrl" value="${esc(d.url || '')}" placeholder="https://www.tiktok.com/"></label>
-      ${sheetBtns(!!d.id)}`;
-  } else if (sheet.type === 'pickReward') {
-    html = `<h3>Какой пропуск изменить?</h3><div class="list">${S.rewards.map(r => `<button class="row-item" style="text-align:left" data-act="editReward" data-id="${r.id}"><div class="b"><div class="tt">${esc(r.title)}</div><div class="sm">${r.minutes} мин</div></div><span style="color:var(--gold)">›</span></button>`).join('')}</div><div class="row end" style="margin-top:14px"><button class="btn line" data-act="sheetClose">Готово</button></div>`;
   } else if (sheet.type === 'settings') {
     const st = S.settings; d.tone ||= st.tone;
     html = `<h3>Настройки</h3>
       <label class="field"><span>Имя</span><input class="inp" id="fName" value="${esc(st.name)}" placeholder="Как тебя зовут"></label>
-      <div class="grid2"><label class="field"><span>Минут за башню</span><input class="inp" type="number" inputmode="numeric" min="0" max="600" step="5" id="fBase" value="${st.base}"></label>
-      <label class="field"><span>За бонусное</span><input class="inp" type="number" inputmode="numeric" min="0" max="120" id="fPer" value="${st.perTask}"></label></div>
       <div class="field"><span>Тон за пропуски</span><div class="opts">${opt('tone', 'hard', 'Жёсткий', d.tone === 'hard')}${opt('tone', 'soft', 'Мягкий', d.tone === 'soft')}</div></div>
       <div class="field"><span>Оформление</span><div class="opts">${opt('theme', 'auto', 'По времени суток', (d.theme || st.theme || 'auto') === 'auto')}${opt('theme', 'light', 'Всегда день', (d.theme || st.theme) === 'light')}${opt('theme', 'dark', 'Всегда ночь', (d.theme || st.theme) === 'dark')}</div></div>
       <div class="field"><span>День заканчивается в</span><select class="inp" id="fDayEnd">${[0, 60, 120, 180, 240, 300, 360].map(m => `<option value="${m}" ${DAY_END() === m ? 'selected' : ''}>${fromMin(m)}</option>`).join('')}</select>
@@ -749,14 +756,8 @@ function sheetSave() {
     const p = d.id ? S.promises.find(x => x.id === d.id) : { id: uid(), created: Date.now(), status: 'active' };
     Object.assign(p, { text, to: d.toKind === 'other' ? ((d._fTo || '').trim() || 'другу') : 'себе', due: d._fDue || '' });
     if (!d.id) S.promises.unshift(p);
-  } else if (t === 'reward') {
-    const title = (d._fTitle || '').trim(); if (!title) return toast('Напиши название', true);
-    let url = (d._fUrl || '').trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
-    const r = d.id ? S.rewards.find(x => x.id === d.id) : { id: uid() };
-    Object.assign(r, { title, minutes: Math.max(5, Math.min(240, parseInt(d._fMin, 10) || 30)), url });
-    if (!d.id) S.rewards.push(r);
   } else if (t === 'settings') {
-    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto', dayEnd: d._fDayEnd !== undefined ? +d._fDayEnd : DAY_END() });
+    Object.assign(S.settings, { name: (d._fName || '').trim(), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto', dayEnd: d._fDayEnd !== undefined ? +d._fDayEnd : DAY_END() });
   }
   save(); closeSheet(); render();
 }
@@ -767,7 +768,6 @@ function sheetDelete() {
   else if (t === 'task') S.tasks = S.tasks.filter(x => x.id !== d.id);
   else if (t === 'dreamEdit') { const g = S.dreams.find(x => x.id === d.id); g?.photos.forEach(p => Photos.del(p)); S.dreams = S.dreams.filter(x => x.id !== d.id); }
   else if (t === 'promise') S.promises = S.promises.filter(x => x.id !== d.id);
-  else if (t === 'reward') { if (S.rewards.length <= 1) return toast('Нужен хотя бы один пропуск', true); S.rewards = S.rewards.filter(x => x.id !== d.id); }
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
@@ -802,8 +802,6 @@ document.addEventListener('click', e => {
     case 'tapSlot': { const grid = a.parentElement; const y = e.clientY - grid.getBoundingClientRect().top; const m = Math.max(0, Math.round((+grid.dataset.h0 * 60 + y / (64 / 60)) / 15) * 15); const day = grid.dataset.day; openSheet('task', { start: fromMin(Math.min(m, (24 * 60 + DAY_END()) - 15)), when: day === today() ? 'today' : day === addDays(today(), 1) ? 'tomorrow' : 'date', date: day }); break; }
     case 'newTask': { const f = $('[data-form="day"]'); openSheet('task', { title: f?.t.value || '', start: f?.s.value || '' }); break; }
     case 'settings': openSheet('settings'); break;
-    case 'useReward': startReward(id); break;
-    case 'stopTimer': stopTimer(); break;
     case 'pickDay': S.ui.planDate = v; save(); render(); break;
     case 'openDay': S.ui.plan = 'day'; S.ui.planDate = v; save(); render(); break;
     case 'planMode': S.ui.plan = v; save(); render(); break;
@@ -823,11 +821,12 @@ document.addEventListener('click', e => {
     case 'sumNav': { const nk = shiftPeriod(sheet.data.per, sheet.data.k, +v); if (periodRange(sheet.data.per, nk)[0] > today()) break; sheet.data.k = nk > today() && sheet.data.per === 'day' ? today() : nk; renderSheet(true); $('.sheet')?.scrollTo({ top: 0 }); break; }
     case 'sumBar': toast(a.dataset.t); break;
     case 'sumLog': { const b = { per: sheet.data.per, k: sheet.data.k }; openSheet('task', { log: true, when: 'date', date: sheet.data.k, back: b, dur: 60, key: false }); break; }
+    case 'skyDay': case 'ach': toast(a.dataset.t, false, 3200); break;
     case 'postcard': showPostcard(id); break;
     case 'lockedCard': toast(`Открытка откроется через ${v} ${plural(+v, 'идеальный день', 'идеальных дня', 'идеальных дней')}`); break;
     case 'focus': { const dd = sheet.data; closeSheet(); setTimeout(() => startFocus(dd.kind === 'habit' ? 'habit' : 'task', dd.id, dd.day), 200); break; }
     case 'viewPhoto': lightbox(a.dataset.p); break;
-    case 'toggleStep': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (s) { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; const t = S.tasks.find(x => x.stepRef?.stepId === s.id); if (t) { t.done = s.done; t.doneAt = s.doneAt; } if (s.done) toast('Шаг к мечте сделан · +10 мин'); save(); renderSheet(true); render(); } break; }
+    case 'toggleStep': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (s) { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; const t = S.tasks.find(x => x.stepRef?.stepId === s.id); if (t) { t.done = s.done; t.doneAt = s.doneAt; } if (s.done) toast('Шаг к мечте сделан'); save(); renderSheet(true); render(); } break; }
     case 'stepToday': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (!s) break; if (S.tasks.some(t => t.stepRef?.stepId === s.id && t.date === today())) { toast('Этот шаг уже в расписании на сегодня'); break; } S.tasks.push({ id: uid(), title: s.title, scope: 'day', date: today(), start: '', dur: 30, key: true, done: false, dreamId: g.id, stepRef: { dreamId: g.id, stepId: s.id }, created: Date.now() }); save(); render(); toast('Добавлено в сегодняшний день'); break; }
     case 'newPromise': openSheet('promise'); break;
     case 'editPromise': openSheet('promise', S.promises.find(p => p.id === id)); break;
@@ -835,9 +834,6 @@ document.addEventListener('click', e => {
     case 'reopen': { const p = S.promises.find(x => x.id === id); p.status = 'active'; p.closedAt = null; save(); render(); break; }
     case 'delPromise': S.promises = S.promises.filter(x => x.id !== id); save(); render(); break;
     case 'archive': S.ui.archive = !S.ui.archive; save(); render(); break;
-    case 'newReward': openSheet('reward'); break;
-    case 'pickReward': openSheet('pickReward'); break;
-    case 'editReward': openSheet('reward', S.rewards.find(r => r.id === id)); break;
     case 'opt': { readInputs(); const d = sheet.data, g = a.dataset.g; d[g] = g === 'key' ? v === '1' : v; if (g === 'when' && ['week', 'month'].includes(v)) d.repeat = 'none'; renderSheet(true); break; }
     case 'sheetSave': sheetSave(); break;
     case 'sheetDelete': sheetDelete(); break;
@@ -874,6 +870,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 let lastMin = nowMin(), lastDay = today();
 setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); } }, 20000);
 
+if (!S.trophies) { checkTrophies(); save(); }
 render();
 requestAnimationFrame(moveRunner);
 })();
