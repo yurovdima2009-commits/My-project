@@ -18,7 +18,11 @@ function wkey(k) { const d = dparse(k); const day = (d.getDay() + 6) % 7; d.setD
 const weekStart = k => { const d = dparse(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dkey(d); };
 const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
 const fromMin = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
-const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+// День заканчивается не в полночь, а в settings.dayEnd (по умолчанию 04:00): 00:40 — это ещё вчерашний вечер.
+const DAY_END = () => S?.settings?.dayEnd ?? 240;
+const nowMin = () => { const d = new Date(); const m = d.getHours() * 60 + d.getMinutes(); return m < DAY_END() ? m + 1440 : m; };
+const startMin = t => { const m = toMin(t); return m === null ? null : m < DAY_END() ? m + 1440 : m; };
+const dayOf = ts => dkey(new Date(ts - DAY_END() * 6e4));
 const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const fmtDay = k => dparse(k).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -26,7 +30,7 @@ const fmtShort = k => dparse(k).toLocaleDateString('ru-RU', { day: 'numeric', mo
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
 const durShort = m => m >= 60 ? `${Math.floor(m / 60)}ч${m % 60 ? ' ' + (m % 60) + 'м' : ''}` : `${m}м`;
 const durTxt = m => m >= 60 ? `${Math.floor(m / 60)} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}` : `${m} мин`;
-const today = () => dkey();
+const today = () => dayOf(Date.now());
 let toastT;
 function toast(m, bad, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 const CHECK = '<svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.5L10 3.5"/></svg>';
@@ -75,13 +79,13 @@ const DEFAULT_REWARDS = [
 ];
 const fresh = () => ({
   tasks: [], habits: [], habitLog: {}, dreams: [], promises: [],
-  rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), sessions: [], active: null, celebrated: {}, reviewed: {},
-  settings: { name: '', base: 60, perTask: 5, tone: 'hard', reviewAt: '21:00', autoReview: true },
-  ui: { tab: 'day', plan: 'day', planDate: today(), weekOf: today(), monthOf: mkey(), archive: false },
+  rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)), sessions: [], active: null, celebrated: {},
+  settings: { name: '', base: 60, perTask: 5, tone: 'hard', dayEnd: 240 },
+  ui: { tab: 'day', plan: 'day', planDate: today(), weekOf: today(), monthOf: today().slice(0, 7), archive: false },
 });
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || (window.ZS_PRESET ? JSON.stringify(window.ZS_PRESET) : '{}'))); } catch (e) { S = fresh(); }
-S.settings = Object.assign(fresh().settings, S.settings); S.ui = Object.assign(fresh().ui, S.ui); S.reviewed ||= {};
+S.settings = Object.assign(fresh().settings, S.settings); S.ui = Object.assign(fresh().ui, S.ui);
 // Перенос со старой версии: цели → мечты, время → начало
 if (Array.isArray(S.goals)) { S.goals.forEach(g => S.dreams.push({ ...g, photos: [], cover: null, price: '', main: false })); delete S.goals; }
 S.tasks.forEach(t => { if (t.time && !t.start) t.start = t.time; if (!t.dur) t.dur = 30; if (t.goalId && !t.dreamId) t.dreamId = t.goalId; if (t.stepRef?.goalId) t.stepRef.dreamId = t.stepRef.goalId; });
@@ -119,13 +123,13 @@ function dayItems(k) {
   const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId, cat: itemCat(t) }));
   S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id], cat: itemCat(h) }));
   items.forEach(i => i.missed = isMissed(i, k));
-  return items.sort((a, b) => (toMin(a.start) ?? 9999) - (toMin(b.start) ?? 9999));
+  return items.sort((a, b) => (startMin(a.start) ?? 9999) - (startMin(b.start) ?? 9999));
 }
 function isMissed(i, k) {
   if (i.done) return false; const t = today();
   if (k < t) return true;
   if (k > t || !i.start) return false;
-  return toMin(i.start) + i.dur < nowMin();
+  return startMin(i.start) + i.dur < nowMin();
 }
 function dayStats(k) {
   const items = dayItems(k); const keys = items.filter(i => i.key);
@@ -135,7 +139,7 @@ function dayStats(k) {
 function streak() { let n = 0, k = today(); if (!dayStats(k).open) k = addDays(k, -1); for (let i = 0; i < 3650 && dayStats(k).open; i++) { n++; k = addDays(k, -1); } return n; }
 function bank(k = today()) {
   const st = dayStats(k);
-  const steps = S.dreams.reduce((n, g) => n + g.steps.filter(s => s.doneAt && dkey(new Date(s.doneAt)) === k).length, 0);
+  const steps = S.dreams.reduce((n, g) => n + g.steps.filter(s => s.doneAt && dayOf(s.doneAt) === k).length, 0);
   const earned = st.open ? S.settings.base + st.bonusDone * S.settings.perTask + steps * 10 : 0;
   const spent = S.sessions.filter(s => s.date === k).reduce((a, s) => a + s.used, 0) + (S.active?.date === k ? Math.min(S.active.minutes, Math.ceil((Date.now() - S.active.start) / 6e4)) : 0);
   return { earned, left: Math.max(0, earned - spent), open: st.open, st };
@@ -145,7 +149,7 @@ const mainDream = () => S.dreams.find(d => d.main && !d.doneAt) || S.dreams.find
 const daysTo = k => Math.ceil((dparse(k) - dparse(today())) / 864e5);
 
 // ============ Дубай: время суток, фото, часы ============
-const TOD = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'sunset' : 'night'; };
+const TOD = () => { const h = new Date().getHours(); return h < 5 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'sunset' : 'night'; };
 const TOD_INFO = {
   morning: { photo: 'desert', label: 'Утро в пустыне', hello: 'Доброе утро' },
   day: { photo: 'jumeirah-beach', label: 'День у моря', hello: 'Хорошего дня' },
@@ -255,17 +259,17 @@ function timeline(k) {
   const items = dayItems(k); const timed = items.filter(i => i.start);
   const PX = 64 / 60;
   let h0 = 7, h1 = 23;
-  timed.forEach(i => { const s = toMin(i.start); h0 = Math.min(h0, Math.floor(s / 60)); h1 = Math.max(h1, Math.ceil((s + i.dur) / 60)); });
-  h1 = Math.min(24, h1);
+  timed.forEach(i => { const s = startMin(i.start); h0 = Math.min(h0, Math.floor(s / 60)); h1 = Math.max(h1, Math.ceil((s + i.dur) / 60)); });
+  h1 = Math.min(24 + Math.ceil(DAY_END() / 60), h1);
   const top = m => (m - h0 * 60) * PX;
   // раскладка пересечений по колонкам
-  const sorted = timed.map(i => ({ ...i, s: toMin(i.start), e: toMin(i.start) + i.dur })).sort((a, b) => a.s - b.s);
+  const sorted = timed.map(i => ({ ...i, s: startMin(i.start), e: startMin(i.start) + i.dur })).sort((a, b) => a.s - b.s);
   let cluster = [], clusterEnd = -1; const out = [];
   const flush = () => { const cols = []; cluster.forEach(it => { let c = cols.findIndex(end => end <= it.s); if (c < 0) { c = cols.length; cols.push(0); } cols[c] = it.e; it.col = c; }); cluster.forEach(it => { it.cols = cols.length; out.push(it); }); cluster = []; };
   sorted.forEach(it => { if (it.s >= clusterEnd && cluster.length) flush(); cluster.push(it); clusterEnd = Math.max(clusterEnd, it.e); });
   if (cluster.length) flush();
   const nm = nowMin(); const isToday = k === today();
-  const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => `<div class="tl-hour" style="top:${i * 64}px"><span>${pad(h0 + i)}:00</span></div>`).join('');
+  const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => `<div class="tl-hour" style="top:${i * 64}px"><span>${pad((h0 + i) % 24)}:00</span></div>`).join('');
   const blocks = out.map(it => {
     const h = Math.max(28, it.dur * PX - 4); const short = h < 50;
     const now = isToday && !it.done && it.s <= nm && nm < it.e;
@@ -320,7 +324,7 @@ function vDay() {
   ${st.missed ? `<div class="verdict"><span class="mark">!</span><div><p>${esc(verdict(st.missed, d))}</p><small>Упущено: ${st.missed} ${plural(st.missed, 'дело', 'дела', 'дел')}. Сделай их — и цвет мечты вернётся.</small></div></div>`
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
   ${st.open ? `<button class="btn sunset block" style="margin-top:12px" data-act="tab" data-v="lounge">Лаунж открыт · ${b.left} мин отдыха</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до лаунжа</span></span></div>` : ''}
-  ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
+  ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Подвести итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
     ${timeline(k)}
     ${quickAdd('day', 'Дело на сегодня')}
@@ -506,7 +510,6 @@ function shiftPeriod(per, k, n) {
   if (per === 'year') return `${y + n}-01-01`;
   return addDays(k, n);
 }
-const reviewKey = (per, k) => per === 'day' ? 'd' + k : per === 'week' ? 'w' + weekStart(k) : per === 'month' ? 'm' + k.slice(0, 7) : 'y' + k.slice(0, 4);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function periodTitle(per, k) {
   const [from, to] = periodRange(per, k); const t = today();
@@ -538,7 +541,7 @@ function summarize(per, k) {
   }
   const work = Object.entries(cats).filter(([c]) => c !== 'rest').reduce((a, [, c]) => a + c.min, 0);
   const rest = cats.rest?.min || 0;
-  const inRange = ts => { if (!ts) return false; const d = dkey(new Date(ts)); return d >= from && d <= to; };
+  const inRange = ts => { if (!ts) return false; const d = dayOf(ts); return d >= from && d <= to; };
   const steps = S.dreams.reduce((n, g) => n + g.steps.filter(s => s.done && inRange(s.doneAt)).length, 0);
   const kept = S.promises.filter(p => p.status === 'kept' && inRange(p.closedAt)).length;
   const broken = S.promises.filter(p => p.status === 'broken' && inRange(p.closedAt)).length;
@@ -547,41 +550,6 @@ function summarize(per, k) {
   return { per, from, to, end, cats, days, notDone, total, done, missed, full, planned, work, rest, steps, kept, broken, goals, counted: days.length };
 }
 const hasActivity = (per, k) => { const s = summarize(per, k); return s.total > 0 || s.rest > 0; };
-function pendingReviews() {
-  if (!S.settings.autoReview) return [];
-  const t = today(); const late = nowMin() >= (toMin(S.settings.reviewAt) ?? 21 * 60);
-  const dt = dparse(t); const out = [];
-  const isLastOfMonth = addDays(t, 1).slice(5, 7) !== t.slice(5, 7);
-  const cand = [
-    ['day', late ? t : addDays(t, -1)],
-    ['week', late && dt.getDay() === 0 ? t : addDays(weekStart(t), -1)],
-    ['month', late && isLastOfMonth ? t : addDays(t.slice(0, 8) + '01', -1)],
-    ['year', late && t.slice(5) === '12-31' ? t : addDays(t.slice(0, 4) + '-01-01', -1)],
-  ];
-  cand.forEach(([per, k]) => { if (!S.reviewed[reviewKey(per, k)] && hasActivity(per, k)) out.push([per, k]); });
-  return out;
-}
-function showNextReview() {
-  if (sheet || $('.focus') || $('.postcard') || $('.lightbox')) return;
-  const p = pendingReviews()[0]; if (!p) return;
-  S.reviewed[reviewKey(...p)] = Date.now(); save();
-  openSheet('summary', { per: p[0], k: p[1], auto: true });
-}
-
-const PER_WORD = { day: ['день', 'дня'], week: ['неделю', 'недели'], month: ['месяц', 'месяца'], year: ['год', 'года'] };
-const PREV_WORD = { day: 'вчера', week: 'на прошлой неделе', month: 'в прошлом месяце', year: 'в прошлом году' };
-function summaryVerdict(s, prev) {
-  if (!s.total && !s.rest) return 'Здесь пока пусто. Запланируй дела — и в конце будет что подвести.';
-  const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
-  if (s.per === 'day') {
-    if (s.planned && s.done >= s.total) return 'Идеальный день: сделано всё, что задумал. Так строятся башни.';
-    if (pct >= 70) return 'Сильный день. Почти всё сделано — завтра добей до конца.';
-    if (pct >= 40) return 'Половина пути. Завтра начни с самого трудного дела.';
-    return s.rest > s.work ? 'Отдыха было больше, чем дел. Мечта сама себя не купит.' : 'День прошёл мимо плана. Завтра — новый шанс, не повторяй сегодняшний.';
-  }
-  if (prev && prev.work) { const d = s.work - prev.work; if (d > 0) return `Ты растёшь: на ${durTxt(d)} больше дел, чем ${PREV_WORD[s.per]}.`; if (d < 0) return `Меньше, чем ${PREV_WORD[s.per]}, на ${durTxt(-d)}. Пора вернуть темп.`; }
-  return s.full ? `Башня горела полностью ${s.full} ${plural(s.full, 'день', 'дня', 'дней')}. Продолжай.` : 'Ни одного идеального дня. Начни с одного — завтра.';
-}
 function sumChart(s) {
   let bars;
   if (s.per === 'year') {
@@ -596,55 +564,70 @@ function sumChart(s) {
     ${bars.map((b, i) => `<button class="sb ${b.future ? 'future' : ''}" data-act="sumBar" data-t="${esc(`${b.tip}: ${b.work ? durTxt(b.work) + ' дел' : 'дел нет'}${b.rest ? ', отдых ' + durTxt(b.rest) : ''}`)}">
       ${b === best && b.work ? `<em class="num">${b.work >= 60 ? String(Math.round(b.work / 6) / 10).replace('.', ',') + ' ч' : b.work + ' м'}</em>` : ''}
       <i style="height:${b.work ? Math.max(4, b.work / max * 100) : 0}%"></i>
-      <small>${!dense || i % 5 === 0 || i === bars.length - 1 ? b.label : ''}</small></button>`).join('')}</div>
-    <div class="sum-note">Время на дела по ${s.per === 'year' ? 'месяцам' : 'дням'}, без отдыха. Нажми на столбик — подробности.</div>`;
+      <small>${!dense || i % 5 === 0 || i === bars.length - 1 ? b.label : ''}</small></button>`).join('')}</div>`;
 }
 function summaryHtml(d) {
-  const s = summarize(d.per, d.k); const prevK = shiftPeriod(d.per, d.k, -1); const prev = summarize(d.per, prevK);
+  const s = summarize(d.per, d.k);
   const idx = PERS.findIndex(p => p[0] === d.per); const future = s.from > today();
-  const canNext = shiftPeriod(d.per, d.k, 1) <= today() || periodRange(d.per, shiftPeriod(d.per, d.k, 1))[0] <= today();
+  const canNext = periodRange(d.per, shiftPeriod(d.per, d.k, 1))[0] <= today();
   const photo = DX(d.per === 'day' ? TOD_INFO[TOD()].photo : d.per === 'week' ? 'marina' : d.per === 'month' ? 'burj-khalifa' : 'fountain');
-  const diff = prev.work || s.work ? s.work - prev.work : null;
   const order = CATS.map(c => c.id).filter(id => s.cats[id]).sort((a, b) => (a === 'rest') - (b === 'rest') || s.cats[b].min - s.cats[a].min);
   const maxCat = Math.max(1, ...order.map(id => s.cats[id].min));
   const catRows = order.map(id => { const c = s.cats[id]; const items = Object.values(c.items).sort((a, b) => b.min - a.min);
     return `<div class="cat-row"><div class="cr-h"><i style="background:${catColor(id)}"></i><b>${esc(CAT(id).name)}</b><span class="num">${durTxt(c.min)}</span></div>
       <div class="cr-bar"><i style="width:${c.min / maxCat * 100}%;background:${catColor(id)}"></i></div>
-      <div class="cr-items">${items.slice(0, 6).map(it => `<span>${esc(it.title)} <b class="num">${durTxt(it.min)}</b>${it.n > 1 && d.per !== 'day' ? ` <small>×${it.n}</small>` : ''}</span>`).join('')}${items.length > 6 ? `<span>и ещё ${items.length - 6}</span>` : ''}</div></div>`; }).join('');
-  const word = PER_WORD[d.per];
-  const lead = d.per === 'day' ? (d.k === today() ? 'Сегодня ты занимался делами' : 'В этот день ты занимался делами') : `За ${word[0]} ты занимался делами`;
-  return `<div class="sum-hero"><div class="ph" style="background-image:url('${img(photo.id)}')"></div><div class="tx"><small>${d.auto ? 'Время подвести итоги' : 'Итоги'}</small><h3>${esc(periodTitle(d.per, d.k))}</h3></div></div>
+      <div class="cr-items">${items.map(it => `<span>${esc(it.title)} <b class="num">${durTxt(it.min)}</b>${it.n > 1 && d.per !== 'day' ? ` <small>×${it.n}</small>` : ''}</span>`).join('')}</div></div>`; }).join('');
+  // День: что именно сделал, по порядку
+  let doneList = '';
+  if (d.per === 'day') {
+    const rows = dayItems(d.k).filter(i => i.done).map(i => ({ s: startMin(i.start), when: i.start ? `${i.start}–${fromMin((startMin(i.start) + i.dur) % 1440)}` : '', title: i.title, cat: i.cat, min: i.dur }));
+    S.sessions.filter(x => x.date === d.k).forEach(x => { const t = new Date(x.start); const m = t.getHours() * 60 + t.getMinutes(); const sm = m < DAY_END() ? m + 1440 : m;
+      rows.push({ s: sm, when: `${fromMin(m)}–${fromMin((m + x.used) % 1440)}`, title: (S.rewards.find(r => r.id === x.rewardId) || { title: 'Отдых' }).title, cat: 'rest', min: x.used }); });
+    rows.sort((a, b) => (a.s ?? 9999) - (b.s ?? 9999));
+    doneList = rows.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Что сделал</h2><span class="aside">${rows.length}</span></div><div class="dl">${rows.map(r => `
+      <div class="dl-r"><i style="background:${catColor(r.cat)}"></i><span class="dl-w num">${r.when || '—'}</span><b>${esc(r.title)}</b><span class="num">${durTxt(r.min)}</span></div>`).join('')}</div></div>` : '';
+  }
+  return `<div class="sum-hero"><div class="ph" style="background-image:url('${img(photo.id)}')"></div><div class="tx"><small>Итоги</small><h3>${esc(periodTitle(d.per, d.k))}</h3></div></div>
     <div class="seg" style="margin-top:14px"><span class="pill" style="width:calc((100% - 8px) / 4);transform:translateX(${idx * 100}%)"></span>${PERS.map(([v, n]) => `<button class="${d.per === v ? 'on' : ''}" data-act="sumPer" data-v="${v}">${n}</button>`).join('')}</div>
     <div class="row sum-nav"><button class="btn sm" data-act="sumNav" data-v="-1" aria-label="Раньше">‹</button><span>${d.per === 'day' ? esc(fmtShort(d.k)) : `${esc(fmtShort(s.from))} — ${esc(fmtShort(s.to))}`}</span><button class="btn sm" data-act="sumNav" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>›</button></div>
     ${future ? '<div class="panel empty">Этот период ещё не наступил.</div>' : `
-    <div class="sum-big"><small>${esc(lead)}</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
-      ${diff !== null && prev.counted ? `<span class="delta ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '▲' : '▼'} ${durTxt(Math.abs(diff))} ${diff >= 0 ? 'больше' : 'меньше'}, чем ${PREV_WORD[d.per]}</span>` : ''}</div>
-    <div class="stats sum-stats">
-      <div class="stat"><b class="num">${s.done}<small>/${s.total}</small></b><span>сделано дел</span></div>
-      <div class="stat"><b class="num">${s.rest ? durShort(s.rest) : '0'}</b><span>отдых</span></div>
-      ${d.per === 'day' ? `<div class="stat ${s.missed ? 'bad' : ''}"><b class="num">${s.missed}</b><span>упущено</span></div>` : `<div class="stat"><b class="num">${s.full}<small>/${s.counted}</small></b><span>${plural(s.full, 'день', 'дня', 'дней')} с башней</span></div>`}
-    </div>
-    <p class="sum-verdict">${esc(summaryVerdict(s, prev))}</p>
-    <div class="sec" style="margin-top:18px"><div class="sec-h"><h2>На что ушло время</h2><span class="aside">${durTxt(s.work + s.rest)}</span></div>
-      ${catRows || '<div class="panel empty">Отметь сделанные дела — и тут появится, сколько времени ушло на учёбу, спорт, работу и отдых.</div>'}
-      <div class="sum-note">Время считается по длительности отмеченных дел. Отдых — дела «Отдых» и таймер лаунжа.</div></div>
-    ${d.per !== 'day' ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По ${d.per === 'year' ? 'месяцам' : 'дням'}</h2></div>${sumChart(s)}</div>` : ''}
-    ${s.notDone.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Не сделано</h2><span class="aside">${s.notDone.length}</span></div><div class="cr-items">${s.notDone.map(i => `<span class="${i.missed ? 'miss' : ''}">${esc(i.title)}</span>`).join('')}</div></div>` : ''}
-    ${s.steps || s.kept || s.broken || s.goals.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Ещё</h2></div><div class="panel sum-more">
-      ${s.goals.length ? `<div>Цели ${d.per === 'week' ? 'недели' : d.per === 'month' ? 'месяца' : 'года'}: <b class="num">${s.goals.filter(t => t.done).length} из ${s.goals.length}</b></div>` : ''}
-      ${s.steps ? `<div>Шагов к мечте: <b class="num">${s.steps}</b></div>` : ''}
-      ${s.kept || s.broken ? `<div>Слово: сдержано <b class="num">${s.kept}</b>, нарушено <b class="num">${s.broken}</b></div>` : ''}</div></div>` : ''}`}
-    <div class="row" style="margin-top:20px">${d.per === 'day' && !future ? `<button class="btn sm" data-act="sumLog">${ICON.plus} Записать, чем занимался</button>` : ''}<span style="flex:1"></span><button class="btn gold" data-act="sheetClose">${d.auto ? 'Понял' : 'Закрыть'}</button></div>`;
+    <div class="sum-big"><small>Время на дела</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
+      <span class="sum-line">Сделано <b class="num">${s.done} из ${s.total}</b>${s.rest ? ` · отдых <b class="num">${durTxt(s.rest)}</b>` : ''}${d.per !== 'day' ? ` · башня горела <b class="num">${s.full} ${plural(s.full, 'день', 'дня', 'дней')}</b>` : ''}</span></div>
+    ${doneList}
+    ${catRows ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По сферам</h2><span class="aside">${durTxt(s.work + s.rest)}</span></div>${catRows}</div>` : (doneList ? '' : '<div class="panel empty">Пока ничего не отмечено сделанным.</div>')}
+    ${d.per !== 'day' && s.work ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По ${d.per === 'year' ? 'месяцам' : 'дням'}</h2></div>${sumChart(s)}</div>` : ''}`}
+    <div class="row" style="margin-top:20px">${d.per === 'day' && !future ? `<button class="btn sm" data-act="sumLog">${ICON.plus} Добавить занятие</button>` : ''}<span style="flex:1"></span><button class="btn gold" data-act="sheetClose">Закрыть</button></div>`;
 }
 
 // ============ Шторки ============
 let sheet = null;
 function openSheet(type, data = {}) { sheet = { type, data: JSON.parse(JSON.stringify(data || {})) }; renderSheet(); }
-function closeSheet() { const bg = $('.sheet-bg'); const wasAuto = sheet?.type === 'summary' && sheet.data.auto; sheet = null; if (wasAuto) setTimeout(showNextReview, 700); if (!bg) return; bg.classList.add('closing'); setTimeout(() => { if (!sheet) $('#sheetRoot').innerHTML = ''; }, 280); }
+function closeSheet() { const bg = $('.sheet-bg'); sheet = null; if (!bg) return; bg.classList.add('closing'); setTimeout(() => { if (!sheet) $('#sheetRoot').innerHTML = ''; }, 280); }
 const opt = (g, v, label, on) => `<button type="button" class="opt ${on ? 'on' : ''}" data-act="opt" data-g="${g}" data-v="${v}">${label}</button>`;
 function readInputs() { if (!sheet) return; $$('#sheetRoot [id^="f"]').forEach(el => { sheet.data['_' + el.id] = el.value; }); }
 function restoreInputs() { $$('#sheetRoot [id^="f"]').forEach(el => { const v = sheet.data['_' + el.id]; if (v !== undefined) el.value = v; }); }
 const sheetBtns = (del) => `<div class="row end" style="margin-top:6px">${del ? '<button class="btn danger" data-act="sheetDelete">Удалить</button>' : ''}<span style="flex:1"></span><button class="btn line" data-act="sheetClose">Отмена</button><button class="btn gold" data-act="sheetSave">Сохранить</button></div>`;
+// Время дела: начало, конец и длительность — вписываются вручную и пересчитываются друг из друга
+function timeFields(d) {
+  const dur = Math.max(1, +d.dur || 30); const end = d.start ? fromMin((startMin(d.start) + dur) % 1440) : '';
+  return `<div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fStart" value="${esc(d.start || '')}"></label>
+    <label class="field"><span>Конец</span><input class="inp" type="time" id="fEnd" value="${esc(d._fEnd ?? end)}"></label></div>
+    <div class="field"><span>Сколько времени</span><div class="durin"><input class="inp" type="number" inputmode="numeric" min="0" max="23" id="fH" value="${esc(d._fH ?? Math.floor(dur / 60))}"><b>ч</b><input class="inp" type="number" inputmode="numeric" min="0" max="59" id="fM" value="${esc(d._fM ?? dur % 60)}"><b>мин</b></div></div>`;
+}
+function readDur(d) {
+  const st = toMin(d._fStart), en = toMin(d._fEnd);
+  if (st !== null && en !== null && en !== st) return (en - st + 1440) % 1440;
+  const m = (parseInt(d._fH, 10) || 0) * 60 + (parseInt(d._fM, 10) || 0);
+  return Math.min(1440, Math.max(1, m || +d.dur || 30));
+}
+function syncTime(e) {
+  const id = e.target.id; if (!['fStart', 'fEnd', 'fH', 'fM'].includes(id)) return;
+  const st = toMin($('#fStart')?.value), en = toMin($('#fEnd')?.value), H = $('#fH'), M = $('#fM'), E = $('#fEnd');
+  if (!H || !M || !E) return;
+  if ((id === 'fStart' || id === 'fEnd') && st !== null && en !== null) { const m = (en - st + 1440) % 1440; H.value = Math.floor(m / 60); M.value = m % 60; }
+  else if ((id === 'fH' || id === 'fM' || id === 'fStart') && st !== null) { const m = (parseInt(H.value, 10) || 0) * 60 + (parseInt(M.value, 10) || 0); if (m) E.value = fromMin((st + m) % 1440); }
+}
+document.addEventListener('input', syncTime);
 function renderSheet(keep) {
   if (!sheet) return;
   const d = sheet.data; let html = '';
@@ -656,8 +639,7 @@ function renderSheet(keep) {
     if (d.log) {
       html = `<h3>Чем ты занимался?</h3>
       <label class="field"><span>Занятие</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: математика"></label>
-      <div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fStart" value="${esc(d.start || '')}"></label>
-        <div class="field"><span>Сколько</span><select class="inp" id="fDur">${[15, 30, 45, 60, 90, 120, 180, 240].map(m => `<option value="${m}" ${+d.dur === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div></div>
+      ${timeFields(d)}
       ${catField}
       <div style="font-size:12px;color:var(--muted);margin:-6px 2px 14px;line-height:1.55">Запишется как сделанное дело за ${esc(fmtShort(d.date || today()))} и попадёт в итоги.</div>
       ${sheetBtns(false)}`;
@@ -665,17 +647,14 @@ function renderSheet(keep) {
     html = `<h3>${d.id ? 'Изменить дело' : 'Новое дело'}</h3>
       <label class="field"><span>Что сделать</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: тренировка"></label>
       ${d.kind === 'habit' ? '' : `<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
-      ${scoped ? '' : `<div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fStart" value="${esc(d.start || '')}"></label>
-        <div class="field"><span>Длительность</span><select class="inp" id="fDur">${[15, 30, 45, 60, 90, 120, 180, 240].map(m => `<option value="${m}" ${+d.dur === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select></div></div>
+      ${scoped ? '' : `${timeFields(d)}
         ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
         <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', `Бонус · +${S.settings.perTask} мин`, !d.key)}</div></div>
         ${catField}`}
       ${S.dreams.length && d.kind !== 'habit' ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
-      ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(+d.dur)}</button>` : ''}
+      ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(Math.max(1, +d.dur || 30))}</button>` : ''}
       ${sheetBtns(!!d.id)}`;
   } else if (sheet.type === 'summary') {
-    const own = pendingReviews().find(([per, k]) => per === d.per && reviewKey(per, k) === reviewKey(d.per, d.k));
-    if (own) { S.reviewed[reviewKey(d.per, d.k)] = Date.now(); save(); }
     html = summaryHtml(d);
   } else if (sheet.type === 'dreamEdit') {
     d.horizon ||= 'year';
@@ -726,8 +705,8 @@ function renderSheet(keep) {
       <label class="field"><span>За бонусное</span><input class="inp" type="number" inputmode="numeric" min="0" max="120" id="fPer" value="${st.perTask}"></label></div>
       <div class="field"><span>Тон за пропуски</span><div class="opts">${opt('tone', 'hard', 'Жёсткий', d.tone === 'hard')}${opt('tone', 'soft', 'Мягкий', d.tone === 'soft')}</div></div>
       <div class="field"><span>Оформление</span><div class="opts">${opt('theme', 'auto', 'По времени суток', (d.theme || st.theme || 'auto') === 'auto')}${opt('theme', 'light', 'Всегда день', (d.theme || st.theme) === 'light')}${opt('theme', 'dark', 'Всегда ночь', (d.theme || st.theme) === 'dark')}</div></div>
-      <div class="field"><span>Итоги дня сами</span><div class="opts">${opt('autoReview', '1', 'Показывать', (d.autoReview ?? (st.autoReview ? '1' : '0')) === '1')}${opt('autoReview', '0', 'Не показывать', (d.autoReview ?? (st.autoReview ? '1' : '0')) === '0')}</div>
-        <div class="grid2" style="align-items:center"><input class="inp" type="time" id="fReviewAt" value="${esc(st.reviewAt || '21:00')}" aria-label="Время итогов"><div style="font-size:12px;color:var(--muted);line-height:1.45">Во сколько подводить итоги дня. Итоги недели — в воскресенье, месяца — в последний день.</div></div></div>
+      <div class="field"><span>День заканчивается в</span><select class="inp" id="fDayEnd">${[0, 60, 120, 180, 240, 300, 360].map(m => `<option value="${m}" ${DAY_END() === m ? 'selected' : ''}>${fromMin(m)}</option>`).join('')}</select>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5">Всё, что до этого времени ночью, считается ещё прошлым днём. Учишься до 2 ночи — ставь 04:00.</div></div>
       <div class="field"><span>Резервная копия</span><div class="row"><button class="btn sm" data-act="backup">Скопировать копию</button><button class="btn sm" data-act="restore">Вставить копию</button></div>
         <div style="font-size:12px;color:var(--muted);line-height:1.55">Всё хранится внутри этой иконки. Удалишь иконку — всё сотрётся. Раз в неделю копируй копию в «Заметки». Фото в копию не входят.</div></div>
       ${sheetBtns(false)}
@@ -745,7 +724,7 @@ function sheetSave() {
   readInputs(); const d = sheet.data, t = sheet.type;
   if (t === 'task') {
     const title = (d._fTitle || '').trim(); if (!title) return toast('Напиши, что нужно сделать', true);
-    const start = d._fStart || '', dur = +(d._fDur || d.dur || 30);
+    const start = d._fStart || '', dur = readDur(d);
     if (d.kind === 'habit' || (!d.id && d.repeat !== 'none' && !['week', 'month'].includes(d.when))) {
       const h = d.kind === 'habit' ? S.habits.find(x => x.id === d.id) : { id: uid(), from: today(), created: Date.now() };
       Object.assign(h, { title, start, dur, key: d.key, days: DAYS_BY[d.repeat] || DAYS_BY.daily, cat: d.cat || null });
@@ -754,7 +733,7 @@ function sheetSave() {
       const task = d.id ? S.tasks.find(x => x.id === d.id) : { id: uid(), created: Date.now(), done: false };
       const scope = d.when === 'week' ? 'week' : d.when === 'month' ? 'month' : 'day';
       const date = d.when === 'today' ? today() : d.when === 'tomorrow' ? addDays(today(), 1) : d.when === 'date' ? (d._fDate || d.date || today()) : null;
-      Object.assign(task, { title, scope, date, period: scope === 'week' ? wkey(today()) : scope === 'month' ? mkey() : null, key: scope === 'day' ? d.key : true, start: scope === 'day' ? start : '', dur, dreamId: d._fDream || null, cat: d.cat || null });
+      Object.assign(task, { title, scope, date, period: scope === 'week' ? wkey(today()) : scope === 'month' ? today().slice(0, 7) : null, key: scope === 'day' ? d.key : true, start: scope === 'day' ? start : '', dur, dreamId: d._fDream || null, cat: d.cat || null });
       if (d.log) Object.assign(task, { done: true, doneAt: Date.now(), key: false, logged: true });
       if (!d.id) S.tasks.push(task);
       if (d.back) { save(); render(); openSheet('summary', d.back); toast(`Записано: ${title} · ${durTxt(dur)}`); return; }
@@ -777,7 +756,7 @@ function sheetSave() {
     Object.assign(r, { title, minutes: Math.max(5, Math.min(240, parseInt(d._fMin, 10) || 30)), url });
     if (!d.id) S.rewards.push(r);
   } else if (t === 'settings') {
-    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto', reviewAt: d._fReviewAt || S.settings.reviewAt || '21:00', autoReview: d.autoReview ? d.autoReview === '1' : S.settings.autoReview });
+    Object.assign(S.settings, { name: (d._fName || '').trim(), base: Math.max(0, Math.min(600, parseInt(d._fBase, 10) || 0)), perTask: Math.max(0, Math.min(120, parseInt(d._fPer, 10) || 0)), tone: d.tone || 'hard', theme: d.theme || S.settings.theme || 'auto', dayEnd: d._fDayEnd !== undefined ? +d._fDayEnd : DAY_END() });
   }
   save(); closeSheet(); render();
 }
@@ -820,7 +799,7 @@ document.addEventListener('click', e => {
     case 'tab': S.ui.tab = v; save(); render(); break;
     case 'toggle': { e.stopPropagation(); toggleItem(item.dataset.kind, item.dataset.id, item.dataset.day || today()); if (sheet?.type === 'dream') renderSheet(true); render(); break; }
     case 'editItem': openItem(item.dataset.kind, item.dataset.id, item.dataset.day); break;
-    case 'tapSlot': { const grid = a.parentElement; const y = e.clientY - grid.getBoundingClientRect().top; const m = Math.max(0, Math.round((+grid.dataset.h0 * 60 + y / (64 / 60)) / 15) * 15); const day = grid.dataset.day; openSheet('task', { start: fromMin(Math.min(m, 23 * 60 + 45)), when: day === today() ? 'today' : day === addDays(today(), 1) ? 'tomorrow' : 'date', date: day }); break; }
+    case 'tapSlot': { const grid = a.parentElement; const y = e.clientY - grid.getBoundingClientRect().top; const m = Math.max(0, Math.round((+grid.dataset.h0 * 60 + y / (64 / 60)) / 15) * 15); const day = grid.dataset.day; openSheet('task', { start: fromMin(Math.min(m, (24 * 60 + DAY_END()) - 15)), when: day === today() ? 'today' : day === addDays(today(), 1) ? 'tomorrow' : 'date', date: day }); break; }
     case 'newTask': { const f = $('[data-form="day"]'); openSheet('task', { title: f?.t.value || '', start: f?.s.value || '' }); break; }
     case 'settings': openSheet('settings'); break;
     case 'useReward': startReward(id); break;
@@ -890,12 +869,11 @@ document.addEventListener('submit', e => {
   save(); render(); $(`[data-form="${kind}"] input`)?.focus();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = $('.lightbox'); if (lb) lb.remove(); else if (sheet) closeSheet(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); setTimeout(showNextReview, 900); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); } });
 // Каждую минуту: пропуски по времени, линия «сейчас», смена дня
 let lastMin = nowMin(), lastDay = today();
-setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); showNextReview(); } }, 20000);
+setInterval(() => { if (today() !== lastDay) { lastDay = today(); S.ui.planDate = today(); render(); } else if (nowMin() !== lastMin) { lastMin = nowMin(); $$('[data-dxclock]').forEach(e => e.textContent = dubaiTime()); if (!sheet && !$('.focus') && ['day', 'plan'].includes(S.ui.tab)) render(); } }, 20000);
 
 render();
 requestAnimationFrame(moveRunner);
-setTimeout(showNextReview, 1200);
 })();

@@ -375,3 +375,16 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .sum-chart .sb.future { opacity: .35; }
 .sum-more { font-size: 13.5px; line-height: 1.9; }
 .sum-more b { color: var(--sea); }
+.durin { display: flex; align-items: center; gap: 8px; }
+.durin .inp { width: 84px; text-align: center; }
+.durin b { font-weight: 600; color: var(--muted); font-size: 13px; margin-right: 6px; }
+.sum-line { display: block; font-size: 13px; color: var(--muted); }
+.sum-big .sum-line { margin-top: 2px; }
+.sum-big .sum-line b { display: inline; font: 600 13px/1.5 var(--body); color: var(--text); margin: 0; }
+.dl { display: flex; flex-direction: column; border-radius: 18px; border: 1px solid var(--line-2); background: var(--card); overflow: hidden; }
+.dl-r { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line-2); font-size: 14px; }
+.dl-r:last-child { border-bottom: 0; }
+.dl-r i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dl-r .dl-w { flex: none; width: 92px; font-size: 12px; color: var(--muted); }
+.dl-r b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-r > span:last-child { flex: none; font-weight: 600; }
