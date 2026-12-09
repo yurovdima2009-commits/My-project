@@ -1,3 +1,4 @@
+import { icons } from '../icons.js';
 import { vocabWords, vocabTopics } from '../data/vocab.js';
 import { state, save, logMinutes, addAttempt } from '../store.js';
 import { esc, $, speak, shuffle, toast } from '../util.js';
@@ -25,7 +26,7 @@ export function render(el, params) {
   if (params[0] === 'review') tab = 'review';
   const s = stats();
   el.innerHTML = `
-  <div class="page-head"><div><h1>🗂️ Словарь</h1><p>Академическая лексика по темам IELTS с интервальными повторениями (как Anki).</p></div></div>
+  <div class="page-head"><div><h1>Словарь</h1><p>Академическая лексика по темам IELTS с интервальными повторениями (как Anki).</p></div></div>
   <div class="grid grid-4">
     <div class="card"><div class="stat">${s.due}</div><div class="stat-label">к повтору сейчас</div></div>
     <div class="card"><div class="stat">${s.learning}</div><div class="stat-label">в изучении</div></div>
@@ -53,7 +54,7 @@ function review(body, el) {
   const fresh = allWords().filter(w => !card(w.id) && (!topicFilter || w.topic === topicFilter)).slice(0, NEW_PER_SESSION);
   let queue = shuffle(due).concat(fresh);
   const fc = $('#fc', body);
-  if (!queue.length) { fc.innerHTML = `<div class="card empty">🎉 На сегодня всё! Новых слов в этой теме нет или все карточки повторены. Загляните позже.</div>`; return; }
+  if (!queue.length) { fc.innerHTML = `<div class="card empty">На сегодня всё! Новых слов в этой теме нет или все карточки повторены. Загляните позже.</div>`; return; }
   let done = 0, right = 0;
   const t0 = Date.now();
 
@@ -72,7 +73,7 @@ function review(body, el) {
         <div class="face"><div class="word">${esc(w.w)}</div><small class="muted">${esc(w.pos)} · ${esc(w.topic)}</small><small class="muted mt">нажмите, чтобы перевернуть (пробел)</small></div>
         <div class="face back"><div style="font-size:1.3rem;font-weight:700">${esc(w.ru)}</div><p class="mt">${esc(w.def)}</p><p class="muted"><i>${esc(w.ex)}</i></p></div>
       </div></div>
-      <div class="row mt" style="justify-content:center"><button class="btn" id="say">🔊</button><button class="btn danger" id="no">✗ Не помню <kbd>1</kbd></button><button class="btn primary" id="yes">✓ Помню <kbd>2</kbd></button></div>`;
+      <div class="row mt" style="justify-content:center"><button class="btn" id="say">${icons.speaker}</button><button class="btn danger" id="no">✗ Не помню <kbd>1</kbd></button><button class="btn primary" id="yes">✓ Помню <kbd>2</kbd></button></div>`;
     $('#card', fc).onclick = () => $('#card', fc).classList.toggle('flipped');
     $('#say', fc).onclick = () => speak(w.w + '. ' + w.ex);
     $('#no', fc).onclick = () => answer(false);
@@ -105,7 +106,7 @@ function browse(body, el) {
     return `<div class="card"><details><summary>${esc(t)} <span class="tag">${inStudy}/${words.length} в изучении</span></summary>
       <div class="row mt"><button class="btn sm" data-addall="${esc(t)}">Добавить всю тему в карточки</button></div>
       ${words.map(w => `<div class="word-row"><div><b>${esc(w.w)}</b> <small class="muted">${esc(w.pos)}</small><br><small>${esc(w.ru)}</small></div><div><div>${esc(w.def)}</div><small class="muted"><i>${esc(w.ex)}</i></small></div>
-        <div class="row"><button class="btn sm ghost" data-say="${esc(w.w)}">🔊</button>${card(w.id) ? '<span class="tag ok">✓</span>' : `<button class="btn sm" data-add="${esc(w.id)}">＋</button>`}</div></div>`).join('')}
+        <div class="row"><button class="btn sm ghost" data-say="${esc(w.w)}">${icons.speaker}</button>${card(w.id) ? '<span class="tag ok">✓</span>' : `<button class="btn sm" data-add="${esc(w.id)}">＋</button>`}</div></div>`).join('')}
     </details></div>`;
   }).join('');
   body.onclick = e => {

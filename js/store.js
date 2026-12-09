@@ -7,6 +7,8 @@ const defaults = () => ({
   drafts: {},            // writing drafts by task id
   vocab: { cards: {}, custom: [] }, // cards: {wordId: {box, due}}
   activity: {},          // {'YYYY-MM-DD': minutes}
+  course: {},            // lessonId -> true when read
+  drills: {},            // drillId -> {best, total, runs}
   settings: { apiKey: '', model: 'claude-opus-5-5', theme: 'auto', fontLarge: false },
 });
 
@@ -15,7 +17,7 @@ function load() {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (!raw) return defaults();
     const d = defaults();
-    return { ...d, ...raw, profile: { ...d.profile, ...raw.profile }, settings: { ...d.settings, ...raw.settings }, vocab: { ...d.vocab, ...raw.vocab } };
+    return { ...d, ...raw, profile: { ...d.profile, ...raw.profile }, settings: { ...d.settings, ...raw.settings }, vocab: { ...d.vocab, ...raw.vocab }, course: { ...raw.course }, drills: { ...raw.drills } };
   } catch { return defaults(); }
 }
 

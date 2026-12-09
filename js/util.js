@@ -30,10 +30,10 @@ export function createTimer(el, seconds, onEnd) {
     const el2 = (Date.now() - start) / 1000;
     if (seconds) {
       const rem = seconds - el2;
-      el.textContent = '⏱ ' + fmtTime(rem);
+      el.textContent = fmtTime(rem);
       el.classList.toggle('low', rem < 120);
       if (rem <= 0) { stopped = true; clearInterval(h); onEnd && onEnd(); }
-    } else el.textContent = '⏱ ' + fmtTime(el2);
+    } else el.textContent = fmtTime(el2);
   };
   const h = setInterval(tick, 500); tick();
   return {

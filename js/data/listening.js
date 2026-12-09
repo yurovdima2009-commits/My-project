@@ -200,3 +200,6 @@ export const listeningTests = [
     ],
   },
 ];
+
+import { listeningTest2 } from './listening2.js';
+listeningTests.push(listeningTest2);

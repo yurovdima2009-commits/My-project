@@ -5,7 +5,7 @@ import { testKey } from '../ai.js';
 export function render(el) {
   const p = state.profile, s = state.settings;
   el.innerHTML = `
-  <div class="page-head"><div><h1>⚙️ Настройки</h1></div></div>
+  <div class="page-head"><div><h1>Настройки</h1></div></div>
   <div class="grid grid-2">
     <form class="card stack" id="profile">
       <h3>Профиль и цель</h3>
@@ -21,7 +21,7 @@ export function render(el) {
     </form>
 
     <form class="card stack" id="ai">
-      <h3>🤖 AI-экзаменатор (Claude)</h3>
+      <h3>AI-экзаменатор (Claude)</h3>
       ${inClaude() ? '<div class="callout">Вы открыли приложение внутри Claude — AI-оценка работает <b>без ключа</b>, через ваш аккаунт Claude. Ключ нужен, только если вы запускаете сайт отдельно.</div>' : ''}
       <p class="muted">Для оценки Writing и Speaking нужен ваш API-ключ Anthropic (console.anthropic.com → API Keys). Ключ хранится <b>только в этом браузере</b> (localStorage) и отправляется напрямую в API Anthropic. Не используйте этот режим на чужом компьютере.</p>
       <label class="field">API-ключ<input type="password" name="apiKey" value="${esc(s.apiKey)}" placeholder="sk-ant-..." autocomplete="off"></label>
@@ -35,7 +35,7 @@ export function render(el) {
   </div>
 
   <div class="card mt stack">
-    <h3>💾 Данные</h3>
+    <h3>Данные</h3>
     <p class="muted">Весь прогресс хранится локально в браузере. Сделайте резервную копию, чтобы перенести его на другое устройство (ключ API в файл не попадает).</p>
     <div class="row">
       <button class="btn" id="export">Экспорт в файл</button>

@@ -14,12 +14,12 @@ export function renderFeedback(fb) {
     </div>
   </div>
   <div class="grid grid-2 mt">
-    <div class="card"><h3>✅ Сильные стороны</h3><ul>${list(fb.strengths)}</ul></div>
-    <div class="card"><h3>🎯 Что улучшить</h3><ul>${list(fb.improvements)}</ul></div>
+    <div class="card"><h3>Сильные стороны</h3><ul>${list(fb.strengths)}</ul></div>
+    <div class="card"><h3>Что улучшить</h3><ul>${list(fb.improvements)}</ul></div>
   </div>
-  ${fb.corrections?.length ? `<div class="card mt"><h3>🛠 Исправления</h3>${fb.corrections.map(c => `
+  ${fb.corrections?.length ? `<div class="card mt"><h3>Исправления</h3>${fb.corrections.map(c => `
     <div class="list-item diff" style="display:block"><div><del>${esc(c.original)}</del> → <ins>${esc(c.corrected)}</ins></div><small>${esc(c.explanation)}</small></div>`).join('')}</div>` : ''}
-  ${fb.vocabulary?.length ? `<div class="card mt"><h3>📚 Апгрейд лексики</h3><table class="simple"><tr><th>Вместо</th><th>Лучше</th><th></th></tr>${fb.vocabulary.map(v => `<tr><td>${esc(v.instead_of)}</td><td><b>${esc(v.word)}</b></td><td class="muted">${esc(v.note)}</td></tr>`).join('')}</table></div>` : ''}
-  ${fb.improved_version ? `<div class="card mt"><details><summary>✨ Улучшенная версия (Band 8+)</summary><div class="essay mt">${esc(fb.improved_version)}</div></details></div>` : ''}
+  ${fb.vocabulary?.length ? `<div class="card mt"><h3>Апгрейд лексики</h3><table class="simple"><tr><th>Вместо</th><th>Лучше</th><th></th></tr>${fb.vocabulary.map(v => `<tr><td>${esc(v.instead_of)}</td><td><b>${esc(v.word)}</b></td><td class="muted">${esc(v.note)}</td></tr>`).join('')}</table></div>` : ''}
+  ${fb.improved_version ? `<div class="card mt"><details><summary>Улучшенная версия (Band 8+)</summary><div class="essay mt">${esc(fb.improved_version)}</div></details></div>` : ''}
   `;
 }

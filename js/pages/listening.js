@@ -2,6 +2,31 @@ import { listeningTests } from '../data/listening.js';
 import { state, addAttempt } from '../store.js';
 import { esc, createTimer, rawToBand, toast, $, $$, englishVoices, bandColor, fmtDate, confirmDialog } from '../util.js';
 import { numberGroups, renderGroups, collectAnswers, grade, showFeedback, renderQNav, wireQNav, countQuestions } from '../questions.js';
+import { listeningLessons, listeningPhrases, drillDistractors, drillSignpost } from '../data/course-listening.js';
+import { dictationItem, dictationKinds } from '../gen/dictation.js';
+import { renderHub, renderLesson } from '../course.js';
+import { runDrill } from '../drills.js';
+import { icons } from '../icons.js';
+
+const drills = [
+  ...dictationKinds.map(([k, n]) => ({ id: 'l-dict-' + k, title: 'Диктант: ' + n, desc: k === 'mix' ? 'Всё, что звучит в Part 1: имена по буквам, телефоны, даты, цены, индексы.' : 'Бесконечная генерация: услышали — записали.', type: 'say', gen: () => dictationItem(k), count: 10, infinite: true })),
+  { id: 'l-distr', title: 'Ловушки в диалогах', desc: 'Короткие аудио-диалоги, где говорящий передумывает или исправляется.', type: 'mcq', items: drillDistractors, count: 10 },
+  { id: 'l-sign', title: 'Сигнальные фразы', desc: 'Signposting лекций, согласие/несогласие, направления на картах.', type: 'mcq', items: drillSignpost, count: 10 },
+];
+
+function cfg() {
+  const done = new Set(state.attempts.filter(a => a.skill === 'listening').map(a => a.testId.split(':')[0] + ':' + a.testId.split(':')[1]));
+  const total = listeningTests.reduce((n, t) => n + t.sections.length, 0);
+  return {
+    key: 'listening', label: 'Section 1', title: 'Listening', lessons: listeningLessons, drills,
+    intro: 'Разберитесь в типах заданий и ловушках, натренируйте диктант чисел и букв до автоматизма — и решайте полные тесты. Аудио озвучивается голосами браузера.',
+    meta: [['30', 'минут'], ['40', 'вопросов'], [String(listeningTests.length), 'теста'], ['∞', 'диктантов']],
+    langCount: `${listeningPhrases.length} подборок`, phrases: listeningPhrases,
+    langIntro: 'Слова-сигналы помогают предугадать ответ и не попасться на ловушку. Нажмите на фразу, чтобы услышать её.',
+    practiceDone: Math.min(done.size, total), practiceTotal: total, practiceLabel: `${listeningTests.length} теста × 4 части`,
+    renderPractice: body => renderList(body),
+  };
+}
 
 const FEMALE = /(female|woman|samantha|karen|serena|kate|moira|tessa|victoria|fiona|susan|hazel|libby|sonia|natasha|zira|aria|jenny|emma|amy|olivia|catherine|joanna|salli|kimberly|ava|allison|nicky|martha|stephanie|maisie)/i;
 const MALE = /(male|daniel|alex|oliver|arthur|george|ryan|thomas|fred|david|mark|guy|brian|russell|james|lee|aaron|rishi|gordon|matthew|joey|justin|liam|william|eric|christopher)/i;
@@ -62,20 +87,17 @@ function createPlayer(section, { onLine, onEnd, getRate }) {
 }
 
 function renderList(el) {
-  const test = listeningTests[0];
   const hist = state.attempts.filter(a => a.skill === 'listening').slice(-8).reverse();
   el.innerHTML = `
-  <div class="page-head"><div><h1>🎧 Listening</h1><p>4 части, 40 вопросов, как на экзамене. Аудио генерируется голосами вашего браузера.</p></div></div>
-  <div class="callout">Совет: лучше всего звучит в Chrome / Edge / Safari. В <b>режиме экзамена</b> запись проигрывается один раз без паузы. В <b>практике</b> можно ставить на паузу, переслушивать, менять скорость и смотреть транскрипт.</div>
-  <div class="card mt">
-    <div class="row between"><div><h2 style="margin:0">${esc(test.title)}</h2><small>Полный тест · ~30 минут · 40 вопросов</small></div>
-    <div class="row"><a class="btn primary" href="#/listening/${test.id}/all/exam">Полный тест (экзамен)</a></div></div>
+  <div class="callout">В <b>режиме экзамена</b> запись звучит один раз без паузы. В <b>практике</b> можно ставить на паузу, переслушивать, менять скорость и смотреть транскрипт. Лучше всего звучит в Chrome, Edge и Safari.</div>
+  ${listeningTests.map(test => `<div class="sheet mt">
+    <div class="row between"><div><span class="kicker">~30 минут · 40 вопросов</span><h2 style="margin:0">${esc(test.title)}</h2></div>
+    <a class="btn primary" href="#/listening/${test.id}/all/exam">${icons.play} Полный тест</a></div>
     <div class="mt">
-      ${test.sections.map(s => `<div class="list-item"><div><b>${esc(s.title)}</b><br><small>${esc(s.context)} · ${countQuestions(s.groups)} вопросов</small></div>
+      ${test.sections.map(s => `<div class="list-item"><div><b>${esc(s.title)}</b><br><small class="muted">${esc(s.context)} · ${countQuestions(s.groups)} вопросов</small></div>
         <div class="row"><a class="btn sm" href="#/listening/${test.id}/${s.id}/practice">Практика</a><a class="btn sm primary" href="#/listening/${test.id}/${s.id}/exam">Экзамен</a></div></div>`).join('')}
-    </div>
-  </div>
-  ${hist.length ? `<div class="card mt"><h3>История</h3>${hist.map(a => `<div class="list-item"><span>${esc(a.title)} <small class="muted">${fmtDate(a.date)}</small></span><span>${a.score}/${a.total} <span class="tag ${bandColor(a.band)}">${a.band}</span></span></div>`).join('')}</div>` : ''}`;
+    </div></div>`).join('')}
+  ${hist.length ? `<div class="sheet mt"><h3>История</h3>${hist.map(a => `<div class="list-item"><span>${esc(a.title)} <small class="muted">${fmtDate(a.date)}</small></span><span>${a.score}/${a.total} <span class="tag ${a.band >= 7 ? 'ok' : ''}">${a.band}</span></span></div>`).join('')}</div>` : ''}`;
 }
 
 let cleanupFns = [];
@@ -91,7 +113,7 @@ function renderTest(el, test, sections, exam) {
 
   el.innerHTML = `
   <div class="test-bar">
-    <div class="row"><a class="btn sm ghost" href="#/listening">← Назад</a><b>${esc(title)}</b> <span class="tag ${exam ? 'bad' : 'blue'}">${exam ? 'Экзамен' : 'Практика'}</span></div>
+    <div class="row"><a class="btn sm ghost" href="#/listening/practice">${icons.back} Назад</a><b>${esc(title)}</b> <span class="tag ${exam ? 'bad' : 'blue'}">${exam ? 'Экзамен' : 'Практика'}</span></div>
     <div class="row"><span class="timer" id="timer"></span>
       <label class="row" style="gap:4px"><small>Скорость</small><select id="rate"><option value="0.8">0.8×</option><option value="0.95" selected>1×</option><option value="1.1">1.15×</option></select></label>
       <button class="btn primary" id="submit">Завершить</button></div>
@@ -100,16 +122,16 @@ function renderTest(el, test, sections, exam) {
   <div class="mb" id="qnavWrap">${renderQNav(allGroups)}</div>
   <div id="qRoot">
   ${secs.map((s, i) => `
-    <div class="card" data-sec="${i}">
+    <div class="sheet" data-sec="${i}">
       <div class="row between"><div><h2 style="margin:0">${esc(s.title)}</h2><small>${esc(s.context)}</small></div></div>
       <div class="player mt">
-        <button class="btn primary" data-play="${i}">▶ Слушать</button>
+        <button class="btn primary" data-play="${i}">Слушать</button>
         <div class="bar"><div class="progress"><div data-prog="${i}" style="width:0%"></div></div></div>
         <small data-status="${i}">${exam ? 'Запись прозвучит один раз' : ''}</small>
       </div>
       <div class="split mt ${exam ? 'one' : ''}">
         <div>${renderGroups(s.groups)}</div>
-        ${exam ? '' : `<div><details data-trdetails="${i}"><summary>📄 Транскрипт (подглядывать — только после попытки 😉)</summary><div class="transcript mt">${transcriptHTML(s)}</div></details></div>`}
+        ${exam ? '' : `<div><details data-trdetails="${i}"><summary>Транскрипт (откройте после попытки)</summary><div class="transcript mt">${transcriptHTML(s)}</div></details></div>`}
       </div>
     </div>`).join('')}
   </div>
@@ -148,11 +170,11 @@ function renderTest(el, test, sections, exam) {
       if (exam) {
         if (started) return;
         players.forEach(p => p !== pl && p.stop());
-        if (pl.play()) { started = true; btn.disabled = true; btn.textContent = '🔊 Идёт запись…'; }
+        if (pl.play()) { started = true; btn.disabled = true; btn.textContent = 'Идёт запись…'; }
         return;
       }
-      if (pl.playing) { pl.pause(); btn.textContent = '▶ Продолжить'; }
-      else { players.forEach(p => p !== pl && p.stop()); if (pl.play()) btn.textContent = '⏸ Пауза'; }
+      if (pl.playing) { pl.pause(); btn.textContent = 'Продолжить'; }
+      else { players.forEach(p => p !== pl && p.stop()); if (pl.play()) btn.textContent = 'Пауза'; }
     };
     return pl;
   });
@@ -177,14 +199,14 @@ function renderTest(el, test, sections, exam) {
       if (exam) {
         const split = card.querySelector('.split');
         split.classList.remove('one');
-        split.insertAdjacentHTML('beforeend', `<div><details open><summary>📄 Транскрипт</summary><div class="transcript mt">${transcriptHTML(s)}</div></details></div>`);
+        split.insertAdjacentHTML('beforeend', `<div><details open><summary>Транскрипт</summary><div class="transcript mt">${transcriptHTML(s)}</div></details></div>`);
       } else card.querySelector('details').open = true;
-      const btn = card.querySelector('[data-play]'); btn.disabled = false; btn.textContent = '▶ Переслушать';
+      const btn = card.querySelector('[data-play]'); btn.disabled = false; btn.textContent = 'Переслушать';
       btn.onclick = () => { players.forEach(p => p.stop()); players[i].restart(); players[i].play(); };
     });
-    $('#result', el).innerHTML = `<div class="card mb"><div class="result-hero"><div class="band-badge">${band}</div>
+    $('#result', el).innerHTML = `<div class="sheet mb"><div class="result-hero"><div class="stamp"><span class="stamp-word">band</span><b>${band}</b></div>
       <div><h2 style="margin:0">${correct} из ${total} верно</h2><small>Ориентировочный Band (шкала Listening)</small></div>
-      <div class="row" style="margin-left:auto"><a class="btn" href="#/listening">К списку</a><button class="btn primary" id="retry">Пройти снова</button></div></div>
+      <div class="row" style="margin-left:auto"><a class="btn" href="#/listening/practice">К списку</a><button class="btn primary" id="retry">Пройти снова</button></div></div>
       <p class="muted" style="margin:10px 0 0">Разбор и транскрипт ниже. Обратите внимание на «ловушки» — говорящие часто сначала называют неверный вариант, а потом исправляются.</p></div>`;
     $('#retry', el).onclick = () => renderTest(el, test, sections, exam);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -209,11 +231,13 @@ function transcriptHTML(s) {
 
 export function render(el, params) {
   const [id, secId, mode] = params;
-  if (!id) { renderList(el); return; }
+  const c = cfg();
+  if (!id || ['theory', 'language', 'drills', 'practice'].includes(id)) { renderHub(el, c, id); return; }
+  if (id === 'learn') { renderLesson(el, c, secId); return; }
+  if (id === 'drill') { const d = drills.find(x => x.id === secId); if (d) runDrill(el, d, '#/listening/drills'); else el.innerHTML = '<div class="empty">Не найдено</div>'; return; }
   const test = listeningTests.find(t => t.id === id);
   if (!test) { el.innerHTML = '<div class="empty">Тест не найден</div>'; return; }
   const sections = secId === 'all' || !secId ? test.sections : test.sections.filter(s => s.id === secId);
-  // voices may load asynchronously
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
   renderTest(el, test, sections, mode !== 'practice');
   return () => { cleanupFns.forEach(f => f()); cleanupFns = []; };

@@ -160,3 +160,6 @@ export const readingTests = [
     ],
   },
 ];
+
+import { readingTests2 } from './reading2.js';
+readingTests.push(...readingTests2);
