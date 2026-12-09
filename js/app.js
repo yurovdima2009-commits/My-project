@@ -1,5 +1,5 @@
 import { state, save } from './store.js';
-import { $$ } from './util.js';
+import { $$, inClaude } from './util.js';
 import { icons } from './icons.js';
 import * as dashboard from './pages/dashboard.js';
 import * as reading from './pages/reading.js';
@@ -58,3 +58,8 @@ function route() {
 
 window.addEventListener('hashchange', route);
 route();
+
+// Installable app (iPhone «На экран Домой»): service worker scoped to this folder only.
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !inClaude()) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { scope: './' }).catch(e => console.warn('sw', e)));
+}

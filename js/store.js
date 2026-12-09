@@ -1,5 +1,6 @@
 // Persistent app state in localStorage
-const KEY = 'ielts-prep-v1';
+const KEY = 'band-nine-ielts:v1';
+const OLD_KEY = 'ielts-prep-v1'; // migrated once, then removed
 
 const defaults = () => ({
   profile: { name: '', target: 7, examDate: '', module: 'academic', dailyGoal: 30 },
@@ -14,7 +15,11 @@ const defaults = () => ({
 
 function load() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
+    let raw = JSON.parse(localStorage.getItem(KEY));
+    if (!raw) {
+      const old = localStorage.getItem(OLD_KEY);
+      if (old) { raw = JSON.parse(old); localStorage.setItem(KEY, old); localStorage.removeItem(OLD_KEY); }
+    }
     if (!raw) return defaults();
     const d = defaults();
     return { ...d, ...raw, profile: { ...d.profile, ...raw.profile }, settings: { ...d.settings, ...raw.settings }, vocab: { ...d.vocab, ...raw.vocab }, course: { ...raw.course }, drills: { ...raw.drills } };
