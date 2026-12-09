@@ -31,7 +31,7 @@ export function render(el) {
   const list = [...state.attempts].reverse();
   el.innerHTML = `
   <div class="page-head"><div><h1>Прогресс</h1><p>Баллы по навыкам (среднее последних 3 попыток), динамика и полная история.</p></div></div>
-  <div class="grid grid-4">${SKILLS.map((s, i) => `<div class="card"><div class="stat-label">${s.icon} ${s.name}</div><div class="stat">${bands[i] ?? '—'}</div></div>`).join('')}</div>
+  <div class="grid grid-4">${SKILLS.map((s, i) => `<div class="card"><div class="stat-label">${s.name}</div><div class="stat">${bands[i] ?? '—'}</div></div>`).join('')}</div>
   <div class="grid grid-2 mt">
     <div class="card"><h3>Динамика</h3>${trendChart()}</div>
     <div class="card"><h3>Калькулятор Overall Band</h3>
