@@ -22,7 +22,7 @@ async function push(){if(!dbDoc)return;if(writing){again=true;return}writing=tru
  const id=await u.id();if(!id)return;
  dbDoc=db.doc('data/users/'+id+'/progress');
  const snap=await dbDoc.get();
- if(snap.exists){const r=snap.data();if(r&&r.t>S.t){try{const o=JSON.parse(r.s);if(!o.ex){o.ex={};o.game=null;o.cards={}}if(o.game&&!Array.isArray(o.game.v))o.game=null;S=Object.assign(def(),o);localStorage.setItem(KEY,r.s)}catch(e){}if(!location.hash.startsWith('#game'))route()}}
+ if(snap.exists){const r=snap.data();if(r&&r.t>S.t){try{const o=JSON.parse(r.s);if(!o.ex){o.ex={};o.game=null;o.cards={}}if(o.game&&o.game.ver!==3)o.game=null;S=Object.assign(def(),o);localStorage.setItem(KEY,r.s)}catch(e){}if(!location.hash.startsWith('#game'))route()}}
  else push();
  synced=true;chip();
 }catch(e){}})();
@@ -92,15 +92,15 @@ V.home=()=>{
   <div class="sign"><span class="eyebrow">План на сегодня</span><ul class="todo">
    <li class="${todayXP>=50?'on':''}">Набрать 50 XP на задачах (${Math.min(todayXP,50)}/50)</li>
    <li class="${S.check['lab'+d]?'on':''}">Пройти один проект или историю</li>
-   <li class="${S.check['game'+d]?'on':''}">Прожить месяц в Dubai Tycoon</li></ul>
-   <div class="row"><a class="btn" href="#labs">Проекты</a><a class="btn" href="#game">${gs?'Продолжить игру':'Игра'}</a></div></div></section>
+   <li class="${S.check['game'+d]?'on':''}">Прожить месяц в своём стартап-проекте</li></ul>
+   <div class="row"><a class="btn" href="#labs">Проекты</a><a class="btn" href="#game">${gs?'Продолжить проект':'Стартап-студия'}</a></div></div></section>
  <section class="wrap band"><div class="tiles">
   <a class="tile" href="#labs" style="--lc:var(--gold)"><span>Практика</span><b>7 проектов-симуляций</b><small>Цены, бухгалтерия, инвестиции, переговоры, кризис</small></a>
   <a class="tile" href="#stories" style="--lc:var(--y1)"><span>Истории</span><b>${STORIES.length} историй с решениями</b><small>Рашид, Emirates, Emaar, Careem, Huda Beauty…</small></a>
   <a class="tile" href="#tests" style="--lc:var(--y2)"><span>Тесты</span><b>Экзамены как в UOWD</b><small>Midterm, final, блиц и экзамен по Дубаю</small></a>
   <a class="tile" href="#dubai" style="--lc:var(--y3)"><span>Дубай</span><b>Бизнес в Дубае</b><small>Районы, калькулятор открытия, налоги, право</small></a>
   <a class="tile" href="#uni" style="--lc:var(--ink)"><span>UOWD</span><b>Учёба и подготовка</b><small>Оценки, WAM, отчёты, Harvard, Excel</small></a>
-  <a class="tile" href="#game" style="--lc:var(--gold)"><span>Игра</span><b>Dubai Tycoon</b><small>${gs?`День ${gs.day}, капитал AED ${Math.round(gs.nw).toLocaleString('ru-RU')}`:'Построй сеть бизнесов на карте Дубая'}</small></a></div></section>`};
+  <a class="tile" href="#game" style="--lc:var(--gold)"><span>Стартап-студия</span><b>${gs?esc(gs.name):'Запусти свой проект'}</b><small>${gs?esc(gs.txt):'Интервью, бизнес-план и 12 месяцев на реальных цифрах'}</small></a></div></section>`};
 
 V.learn=()=>head('Программа','Карта BBA','Структура восстановлена по открытым материалам UOWD: первый курс — общий бизнес-фундамент, дальше — углубление и капстоун. Сверяй коды предметов со своим handbook.')+
  `<section class="wrap band">${metroMap(true)}</section>`+
@@ -249,13 +249,13 @@ V.uni.after=()=>{UNI.skills.forEach((k,j)=>mountAll(app,k.x,'u'+j));
  $('#wadd').onclick=()=>{S.wam.push({n:'Предмет',cp:6,m:70});save();draw()};draw()};
 
 /* ---------- игра ---------- */
-V.game=()=>`<section class="gwrap"><div class="wrap"><div class="ghead"><div><span class="eyebrow">Бизнес-игра</span><h1>Dubai Tycoon</h1></div><p class="mut">Открывай точки, управляй ценой, персоналом и маркетингом. Сезоны, VAT, корпоративный налог, конкуренты и события — как в реальном Дубае. Цель — капитал AED 10 млн.</p></div><div id="game"></div></div></section>`;
-V.game.after=()=>{let lastM=null;window.GAME.mount($('#game'),{load:()=>S.game,save:g=>{S.game=g;const m=Math.floor(g.day/30);if(lastM!==null&&m!==lastM){S.check['game'+today()]=1}lastM=m;save()}})};
+V.game=()=>`<section class="vs-top"><div class="wrap"><span class="eyebrow">Стартап-студия</span><h1>Строй бизнес,<br>а не отвечай на вопросы</h1><p class="lead">Ты проверяешь гипотезы на клиентах, пишешь бизнес-план со своими цифрами и проживаешь год. Рынок живёт по скрытым правилам и честно покажет, где ты ошибся.</p></div></section><section class="wrap gwrap"><div id="game"></div></section>`;
+V.game.after=()=>{window.GAME.mount($('#game'),{load:()=>S.game,save:(g,f)=>{S.game=g;if(f==='month')S.check['game'+today()]=1;save()}})};
 
 V.notfound=()=>head('404','Такой станции нет','<a href="#home">На главную</a>');
 
 /* ---------- роутер ---------- */
-const NAV=[['home','Главная'],['learn','Курс'],['labs','Практика'],['stories','Истории'],['tests','Тесты'],['dubai','Дубай'],['uni','Учёба'],['game','Игра']];
+const NAV=[['home','Главная'],['learn','Курс'],['labs','Практика'],['stories','Истории'],['tests','Тесты'],['dubai','Дубай'],['uni','Учёба'],['game','Стартап']];
 function route(){
  clearInterval(examTimer);
  const h=decodeURIComponent(location.hash.slice(1))||'home';const[r,...args]=h.split('/');
