@@ -1,5 +1,6 @@
 // AI examiner feedback via the Claude API (user's own API key, stored only in localStorage).
 import { state } from './store.js';
+import { inClaude, capability } from './util.js';
 
 const SDK_URL = './vendor/anthropic-sdk.js'; // bundled @anthropic-ai/sdk (esbuild)
 let sdkPromise = null;
@@ -9,13 +10,26 @@ function loadSdk() {
   return sdkPromise;
 }
 
-export function hasKey() { return !!state.settings.apiKey; }
+export function hasKey() { return inClaude() || !!state.settings.apiKey; }
 
 const FALLBACK_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
 
 // Sends one request and returns the parsed JSON object the model was asked to produce.
 export async function askJSON(system, userText) {
-  if (!hasKey()) throw new Error('Добавьте API-ключ Claude в Настройках, чтобы получить AI-оценку.');
+  // Inside a Claude artifact: ask Claude through the platform, no API key needed.
+  const sample = await capability('sample');
+  if (sample) {
+    try {
+      const r = await sample(`${system}\n\n${userText}`, { modelTier: 'complex' });
+      return parseJSON(r.text);
+    } catch (e) {
+      if (e?.code === 'not_granted') throw new Error('Доступ к Claude не разрешён для этой страницы.');
+      if (e?.code === 'rate_limited') throw new Error('Слишком много запросов — подождите немного и попробуйте снова.');
+      if (e instanceof SyntaxError || /разобрать/.test(e?.message)) throw new Error('Не удалось разобрать ответ модели — попробуйте ещё раз.');
+      throw new Error(e?.message || 'Ошибка при обращении к Claude.');
+    }
+  }
+  if (!state.settings.apiKey) throw new Error('Добавьте API-ключ Claude в Настройках, чтобы получить AI-оценку.');
   let mod;
   try { mod = await loadSdk(); } catch { throw new Error('Не удалось загрузить Anthropic SDK.'); }
   const Anthropic = mod.default;

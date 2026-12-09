@@ -10,7 +10,7 @@ import * as progress from './pages/progress.js';
 import * as tips from './pages/tips.js';
 import * as settings from './pages/settings.js';
 
-const routes = { '': dashboard, reading, listening, writing, speaking, vocab, progress, tips, settings };
+const routes = { '': dashboard, reading, listening, writing, speaking, vocab, progress, tips, setup: settings };
 const app = document.getElementById('app');
 let cleanup = null;
 

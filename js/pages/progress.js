@@ -1,5 +1,5 @@
 import { state, save } from '../store.js';
-import { esc, overallBand, fmtDate, bandColor } from '../util.js';
+import { esc, overallBand, fmtDate, bandColor, confirmDialog } from '../util.js';
 import { SKILLS, skillBand } from './dashboard.js';
 
 const COLORS = { listening: '#2a62e8', reading: '#1f9d63', writing: '#e8762a', speaking: '#b043c4' };
@@ -46,8 +46,8 @@ export function render(el) {
   </div>`;
   const inputs = el.querySelectorAll('#calc input');
   inputs.forEach(i => i.oninput = () => { el.querySelector('#ov').textContent = overallBand([...inputs].map(x => x.value === '' ? NaN : +x.value)) ?? '—'; });
-  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    if (!confirm('Удалить попытку из истории?')) return;
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!(await confirmDialog('Удалить попытку из истории?', 'Удалить'))) return;
     state.attempts = state.attempts.filter(a => a.id !== b.dataset.del); save(); render(el);
   });
 }

@@ -239,3 +239,6 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
 .only-mobile { display: none; }
 @media (max-width: 980px) { .only-mobile { display: inline-flex; } }
 [data-theme="dark"] #nav a.active, [data-theme="dark"] .qnum, [data-theme="dark"] .tabs button.active { color: var(--primary-text); }
+
+.modal-back { position: fixed; inset: 0; background: rgba(10, 15, 25, .45); display: grid; place-items: center; z-index: 200; padding: 16px; }
+.modal { max-width: 420px; width: 100%; }

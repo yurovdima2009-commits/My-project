@@ -1,6 +1,6 @@
 import { listeningTests } from '../data/listening.js';
 import { state, addAttempt } from '../store.js';
-import { esc, createTimer, rawToBand, toast, $, $$, englishVoices, bandColor, fmtDate } from '../util.js';
+import { esc, createTimer, rawToBand, toast, $, $$, englishVoices, bandColor, fmtDate, confirmDialog } from '../util.js';
 import { numberGroups, renderGroups, collectAnswers, grade, showFeedback, renderQNav, wireQNav, countQuestions } from '../questions.js';
 
 const FEMALE = /(female|woman|samantha|karen|serena|kate|moira|tessa|victoria|fiona|susan|hazel|libby|sonia|natasha|zira|aria|jenny|emma|amy|olivia|catherine|joanna|salli|kimberly|ava|allison|nicky|martha|stephanie|maisie)/i;
@@ -189,9 +189,9 @@ function renderTest(el, test, sections, exam) {
     $('#retry', el).onclick = () => renderTest(el, test, sections, exam);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  const ask = () => {
+  const ask = async () => {
     const answered = Object.keys(collectAnswers(root)).length;
-    if (answered < total && !confirm(`Отвечено ${answered} из ${total}. Завершить?`)) return;
+    if (answered < total && !(await confirmDialog(`Отвечено ${answered} из ${total}. Завершить тест?`, 'Завершить'))) return;
     finish();
   };
   $('#submit', el).onclick = ask; $('#submit2', el).onclick = ask;

@@ -1,5 +1,5 @@
 import { state, save, resetAll, exportData, importData } from '../store.js';
-import { esc, toast, $ } from '../util.js';
+import { esc, toast, $, confirmDialog, capability, inClaude } from '../util.js';
 import { testKey } from '../ai.js';
 
 export function render(el) {
@@ -22,6 +22,7 @@ export function render(el) {
 
     <form class="card stack" id="ai">
       <h3>🤖 AI-экзаменатор (Claude)</h3>
+      ${inClaude() ? '<div class="callout">Вы открыли приложение внутри Claude — AI-оценка работает <b>без ключа</b>, через ваш аккаунт Claude. Ключ нужен, только если вы запускаете сайт отдельно.</div>' : ''}
       <p class="muted">Для оценки Writing и Speaking нужен ваш API-ключ Anthropic (console.anthropic.com → API Keys). Ключ хранится <b>только в этом браузере</b> (localStorage) и отправляется напрямую в API Anthropic. Не используйте этот режим на чужом компьютере.</p>
       <label class="field">API-ключ<input type="password" name="apiKey" value="${esc(s.apiKey)}" placeholder="sk-ant-..." autocomplete="off"></label>
       <label class="field">Модель<select name="model">
@@ -65,15 +66,19 @@ export function render(el) {
     try { await testKey(); r.innerHTML = '<span class="tag ok">Ключ работает ✓</span>'; }
     catch (err) { r.innerHTML = `<span class="tag bad">${esc(err.message)}</span>`; }
   };
-  $('#export', el).onclick = () => {
+  $('#export', el).onclick = async () => {
+    const filename = `ielts-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    const dl = await capability('downloads');
+    if (dl) { try { await dl.save({ filename, data: exportData() }); toast('Файл сохранён'); } catch { toast('Сохранение отменено'); } return; }
+    if (inClaude()) { try { await navigator.clipboard.writeText(exportData()); toast('Скачивание недоступно — данные скопированы в буфер обмена'); } catch { toast('Скачивание недоступно здесь'); } return; }
     const blob = new Blob([exportData()], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `ielts-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   };
   $('#import', el).onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
     try { importData(await file.text()); toast('Данные импортированы'); render(el); }
     catch (err) { toast('Ошибка импорта: ' + err.message); }
   };
-  $('#reset', el).onclick = () => { if (confirm('Удалить весь прогресс, черновики и настройки?')) resetAll(); };
+  $('#reset', el).onclick = async () => { if (await confirmDialog('Удалить весь прогресс, черновики и настройки?', 'Удалить всё')) resetAll(); };
 }

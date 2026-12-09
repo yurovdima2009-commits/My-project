@@ -1,17 +1,40 @@
 import { part1Topics, part2Cards, speakingTips } from '../data/speaking.js';
 import { state, save, addAttempt } from '../store.js';
-import { esc, $, fmtTime, speak, pick, shuffle, toast, bandColor, fmtDate } from '../util.js';
+import { esc, $, fmtTime, speak, pick, shuffle, toast, bandColor, fmtDate, capability } from '../util.js';
 import { gradeSpeaking, hasKey } from '../ai.js';
 import { renderFeedback } from '../feedback.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+// Inside Claude the browser microphone is unavailable; the platform's dictation capability replaces it.
+let dict = null, dictSink = null, dictWired = false;
+function loadDictation() {
+  capability('dictation').then(d => {
+    dict = d;
+    if (d && !dictWired) {
+      dictWired = true;
+      d.onPartial(({ text }) => dictSink && dictSink.partial(text));
+      d.onFinal(({ text }) => dictSink && dictSink.final(text));
+    }
+  });
+}
+
 // ---------- recorder with live transcription ----------
 function createRecorder(onTranscript) {
-  let stream = null, mr = null, chunks = [], recog = null, active = false, finalText = '', startT = 0;
+  let stream = null, mr = null, chunks = [], recog = null, active = false, finalText = '', startT = 0, usedDict = false;
   return {
     async start() {
       finalText = ''; chunks = []; startT = Date.now(); active = true;
+      usedDict = false;
+      if (dict) {
+        // must be called synchronously from the click, before any await
+        usedDict = true;
+        dictSink = {
+          partial: t => onTranscript(finalText + t),
+          final: t => { finalText += t.trim() + ' '; onTranscript(finalText); },
+        };
+        dict.start().catch(e => { usedDict = false; dictSink = null; toast(e?.code === 'not_granted' ? 'Диктовка не разрешена — впишите ответ вручную' : 'Не удалось включить диктовку — впишите ответ вручную', 3500); });
+      }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mr = new MediaRecorder(stream);
@@ -19,9 +42,9 @@ function createRecorder(onTranscript) {
         mr.start();
       } catch (e) {
         stream = null; mr = null;
-        toast('Нет доступа к микрофону — можно напечатать ответ вручную', 3500);
+        if (!usedDict) toast('Нет доступа к микрофону — можно напечатать ответ вручную', 3500);
       }
-      if (SR) {
+      if (SR && !usedDict) {
         recog = new SR();
         recog.lang = 'en-GB'; recog.continuous = true; recog.interimResults = true;
         recog.onresult = (e) => {
@@ -38,10 +61,11 @@ function createRecorder(onTranscript) {
         try { recog.start(); } catch { }
       }
     },
-    stop() {
+    async stop() {
       active = false;
       const dur = (Date.now() - startT) / 1000;
       try { recog && recog.stop(); } catch { }
+      if (usedDict && dict) { try { await dict.stop(); } catch { } dictSink = null; }
       return new Promise(resolve => {
         const done = () => {
           stream && stream.getTracks().forEach(t => t.stop());
@@ -51,7 +75,7 @@ function createRecorder(onTranscript) {
         if (mr && mr.state !== 'inactive') { mr.onstop = done; mr.stop(); } else done();
       });
     },
-    kill() { active = false; try { recog && recog.abort(); } catch { } try { mr && mr.state !== 'inactive' && mr.stop(); } catch { } stream && stream.getTracks().forEach(t => t.stop()); },
+    kill() { if (usedDict && dict) { dict.stop().catch(() => { }); dictSink = null; } active = false; try { recog && recog.abort(); } catch { } try { mr && mr.state !== 'inactive' && mr.stop(); } catch { } stream && stream.getTracks().forEach(t => t.stop()); },
   };
 }
 
@@ -60,7 +84,7 @@ function renderHub(el) {
   const hist = state.attempts.filter(a => a.skill === 'speaking').slice(-6).reverse();
   el.innerHTML = `
   <div class="page-head"><div><h1>🎤 Speaking</h1><p>Экзаменатор задаёт вопросы голосом, вы отвечаете в микрофон. Запись + автоматический транскрипт + AI-оценка.</p></div></div>
-  ${SR ? '' : '<div class="callout warn">Ваш браузер не поддерживает распознавание речи (лучше всего работает в Chrome/Edge). Запись голоса работает, а текст ответа можно вписать вручную.</div>'}
+  ${SR || dict ? '' : '<div class="callout warn">Ваш браузер не поддерживает распознавание речи (лучше всего работает в Chrome/Edge). Запись голоса работает, а текст ответа можно вписать вручную.</div>'}
   <div class="grid grid-2">
     <div class="card test-card"><h3>🎯 Полный мок-тест</h3><p class="muted">Part 1 (4 вопроса) → Part 2 (карточка, 1 мин подготовки + 2 мин) → Part 3 (4 вопроса). ~12 минут.</p><div class="row"><a class="btn primary" href="#/speaking/mock">Начать</a></div></div>
     <div class="card test-card"><h3>Part 1 · Интервью</h3><p class="muted">4 вопроса на знакомую тему. Отвечайте 2–3 предложениями.</p>
@@ -133,7 +157,13 @@ function runSession(el, title, steps, partLabel) {
     </div>`;
     speak('Here is your topic. You have one minute to prepare. ' + c.title, { rate: 0.95 });
     let left = 60;
-    const tick = setInterval(() => { left--; $('#bt', el).textContent = fmtTime(left); if (left <= 0) startTalk(); }, 1000);
+    const tick = setInterval(() => {
+      left--; $('#bt', el).textContent = fmtTime(Math.max(0, left));
+      if (left <= 0) {
+        if (dict) { clearInt(); $('#phase', el).innerHTML = '<b>Время подготовки вышло — нажмите «Начать говорить»</b>'; speak('Please start speaking now.'); }
+        else startTalk();
+      }
+    }, 1000);
     intervals.push(tick);
     let talking = false;
     async function startTalk() {
@@ -167,7 +197,7 @@ function runSession(el, title, steps, partLabel) {
       </div>`).join('')}
     </div>
     <div class="card mt"><h3>🤖 AI-оценка</h3>
-      ${hasKey() ? '<button class="btn primary" id="ai">Оценить ответы</button>' : '<p class="muted">Добавьте API-ключ в <a href="#/settings">Настройках</a>, чтобы получить балл по Fluency, Lexical Resource, Grammar и Pronunciation.</p>'}
+      ${hasKey() ? '<button class="btn primary" id="ai">Оценить ответы</button>' : '<p class="muted">Добавьте API-ключ в <a href="#/setup">Настройках</a>, чтобы получить балл по Fluency, Lexical Resource, Grammar и Pronunciation.</p>'}
       <div class="row mt"><label class="field">Или оцените себя сами<select id="selfBand"><option value="">—</option>${[4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(b => `<option>${b}</option>`).join('')}</select></label></div>
       <div id="aiStatus" class="mt"></div></div>
     <div id="aiResult"></div>
@@ -200,6 +230,7 @@ function runSession(el, title, steps, partLabel) {
 
 export function render(el, params) {
   kill.forEach(f => f()); kill = [];
+  loadDictation();
   const [mode, arg] = params;
   if (!mode) { renderHub(el); return; }
   if (mode === 'part1') {

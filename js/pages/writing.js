@@ -1,6 +1,6 @@
 import { writingTasks, usefulLanguage, writingChecklist } from '../data/writing.js';
 import { state, save, addAttempt } from '../store.js';
-import { esc, createTimer, wordCount, toast, $, bandColor, fmtDate } from '../util.js';
+import { esc, createTimer, wordCount, toast, $, bandColor, fmtDate, confirmDialog } from '../util.js';
 import { renderChart } from '../charts.js';
 import { gradeWriting, hasKey } from '../ai.js';
 import { renderFeedback } from '../feedback.js';
@@ -30,7 +30,7 @@ function renderList(el) {
   };
   el.innerHTML = `
   <div class="page-head"><div><h1>✍️ Writing</h1><p>Пишите с таймером и счётчиком слов, сверяйтесь с чек-листом и получайте AI-оценку по 4 критериям IELTS.</p></div></div>
-  ${hasKey() ? '' : `<div class="callout warn">AI-оценка выключена. Добавьте свой API-ключ Claude в <a href="#/settings">Настройках</a>, чтобы получать балл, исправления ошибок и улучшенную версию эссе. Без ключа доступны самопроверка и образцы ответов.</div>`}
+  ${hasKey() ? '' : `<div class="callout warn">AI-оценка выключена. Добавьте свой API-ключ Claude в <a href="#/setup">Настройках</a>, чтобы получать балл, исправления ошибок и улучшенную версию эссе. Без ключа доступны самопроверка и образцы ответов.</div>`}
   <div class="tabs mt">
     <button data-tab="task2">Task 2 · Эссе</button>
     <button data-tab="task1a">Task 1 · Academic</button>
@@ -94,11 +94,11 @@ function renderTask(el, task) {
     e.target.textContent = 'Перезапустить';
   };
 
-  $('#submit', el).onclick = () => {
+  $('#submit', el).onclick = async () => {
     const text = ed.value.trim();
     const n = wordCount(text);
     if (n < 20) { toast('Сначала напишите текст'); return; }
-    if (n < minWords && !confirm(`В тексте ${n} слов — меньше минимума (${minWords}). За это снижают балл. Всё равно сдать?`)) return;
+    if (n < minWords && !(await confirmDialog(`В тексте ${n} слов — меньше минимума (${minWords}). За это снижают балл. Всё равно сдать?`, 'Сдать'))) return;
     activeTimer?.stop();
     const att = addAttempt({ skill: 'writing', testId: task.id, title: `Writing ${isT1 ? 'T1' : 'T2'}: ${task.kind}`, band: null, duration: (Date.now() - startedAt) / 1000, details: { text, words: n } });
     showAfter(el, task, att, checklist);
@@ -115,7 +115,7 @@ function showAfter(el, task, att, checklist) {
     </div>
     <div class="card"><h3>🤖 AI-экзаменатор</h3>
       <p class="muted">Оценка по критериям Task ${task.task === 'task1' ? 'Achievement' : 'Response'}, Coherence & Cohesion, Lexical Resource, Grammar — с исправлениями и улучшенной версией.</p>
-      ${hasKey() ? `<button class="btn primary" id="aiGrade">Получить AI-оценку</button>` : `<a class="btn" href="#/settings">Добавить API-ключ</a>`}
+      ${hasKey() ? `<button class="btn primary" id="aiGrade">Получить AI-оценку</button>` : `<a class="btn" href="#/setup">Добавить API-ключ</a>`}
       <div id="aiStatus" class="mt"></div>
     </div>
   </div>

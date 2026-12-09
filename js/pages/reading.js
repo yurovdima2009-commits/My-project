@@ -1,6 +1,6 @@
 import { readingTests } from '../data/reading.js';
 import { state, addAttempt } from '../store.js';
-import { esc, createTimer, rawToBand, toast, $, bandColor, fmtDate } from '../util.js';
+import { esc, createTimer, rawToBand, toast, $, bandColor, fmtDate, confirmDialog } from '../util.js';
 import { numberGroups, renderGroups, collectAnswers, grade, showFeedback, renderQNav, wireQNav, countQuestions } from '../questions.js';
 
 function best(testId) {
@@ -122,9 +122,9 @@ function renderTest(el, test, practice) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const ask = () => {
+  const ask = async () => {
     const answered = Object.keys(collectAnswers(qRoot)).length;
-    if (answered < total && !confirm(`Отвечено ${answered} из ${total}. Завершить?`)) return;
+    if (answered < total && !(await confirmDialog(`Отвечено ${answered} из ${total}. Завершить тест?`, 'Завершить'))) return;
     finish();
   };
   $('#submit', el).onclick = ask;

@@ -80,7 +80,7 @@ export function render(el) {
   el.innerHTML = `
   <div class="page-head">
     <div><h1>${p.name ? 'Привет, ' + esc(p.name) + '!' : 'Подготовка к IELTS'}</h1>
-    <p>${dl != null ? (dl >= 0 ? `До экзамена <b>${dl}</b> дн.` : 'Дата экзамена прошла — обновите её в настройках') : '<a href="#/settings">Укажите дату экзамена и цель →</a>'} · Модуль: ${p.module === 'general' ? 'General Training' : 'Academic'}</p></div>
+    <p>${dl != null ? (dl >= 0 ? `До экзамена <b>${dl}</b> дн.` : 'Дата экзамена прошла — обновите её в настройках') : '<a href="#/setup">Укажите дату экзамена и цель →</a>'} · Модуль: ${p.module === 'general' ? 'General Training' : 'Academic'}</p></div>
     <a class="btn primary" href="#/reading">Начать тренировку</a>
   </div>
 

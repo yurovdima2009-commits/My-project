@@ -122,3 +122,27 @@ export function bandColor(b) {
   if (b >= 5.5) return 'warn';
   return 'bad';
 }
+
+// In-page confirm dialog (window.confirm is blocked inside sandboxed frames)
+export function confirmDialog(msg, okText = 'Да', cancelText = 'Отмена') {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-back';
+    wrap.innerHTML = `<div class="modal card" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-v="0">${esc(cancelText)}</button><button class="btn primary" data-v="1">${esc(okText)}</button></div></div>`;
+    const done = v => { wrap.remove(); document.removeEventListener('keydown', key); resolve(v); };
+    const key = e => { if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); };
+    wrap.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) done(b.dataset.v === '1'); else if (e.target === wrap) done(false); });
+    document.addEventListener('keydown', key);
+    document.body.appendChild(wrap);
+    wrap.querySelector('[data-v="1"]').focus();
+  });
+}
+
+// Platform capabilities when running as a Claude artifact; resolves null elsewhere.
+const capCache = {};
+export function inClaude() { return typeof window.claude?.use === 'function'; }
+export function capability(name) {
+  if (!inClaude()) return Promise.resolve(null);
+  if (!capCache[name]) capCache[name] = window.claude.use(name).catch(() => null);
+  return capCache[name];
+}
