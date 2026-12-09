@@ -439,4 +439,6 @@ document.addEventListener('keydown',e=>{
 });
 addEventListener('hashchange',route);
 route();
+// офлайн-режим, когда курс открыт как приложение со своего адреса
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}}
 }
