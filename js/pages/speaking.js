@@ -10,16 +10,26 @@ import { icons } from '../icons.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // Inside Claude the browser microphone is unavailable; the platform's dictation capability replaces it.
-let dict = null, dictSink = null, dictWired = false;
+let dict = null, dictSink = null, dictWired = false, dictChecked = false;
 function loadDictation() {
-  capability('dictation').then(d => {
-    dict = d;
+  return capability('dictation').then(d => {
+    dict = d; dictChecked = true;
+    document.querySelectorAll('[data-micstatus]').forEach(x => { x.innerHTML = micStatusHTML(); });
     if (d && !dictWired) {
       dictWired = true;
       d.onPartial(({ text }) => dictSink && dictSink.partial(text));
       d.onFinal(({ text }) => dictSink && dictSink.final(text));
     }
   });
+}
+
+const IN_CLAUDE = typeof window.claude?.use === 'function';
+// Explains what voice input is available in this view and how to get it.
+function micStatusHTML() {
+  if (!IN_CLAUDE) return SR ? '' : `<div class="callout warn">Распознавание речи в этом браузере недоступно (лучше всего Chrome или Edge). Запись голоса работает, а текст ответа можно вписать вручную.</div>`;
+  if (!dictChecked) return '<div class="callout">Проверяю, доступна ли диктовка…</div>';
+  if (dict) return '<div class="callout">Диктовка Claude включена: нажмите «Начать ответ» и говорите — текст появится сам. При первом запуске Claude спросит разрешение на микрофон.</div>';
+  return `<div class="callout warn"><b>Голосовой ввод в этом окне недоступен.</b> Внутри Claude страница не может напрямую включить микрофон; вместо этого работает диктовка Claude, но только в браузере Chrome или Edge (claude.ai) или в окне чата обновлённого приложения Claude. Откройте эту страницу там — или тренируйтесь так: говорите вслух под секундомер, а потом впишите, что сказали, — метрики, чек-лист и сравнение с образцом работают и так.</div>`;
 }
 
 // ---------- recorder with live transcription ----------
@@ -36,7 +46,7 @@ function createRecorder(onTranscript) {
           partial: t => onTranscript(finalText + t),
           final: t => { finalText += t.trim() + ' '; onTranscript(finalText); },
         };
-        dict.start().catch(e => { usedDict = false; dictSink = null; toast(e?.code === 'not_granted' ? 'Диктовка не разрешена — впишите ответ вручную' : 'Не удалось включить диктовку — впишите ответ вручную', 3500); });
+        dict.start().catch(e => { usedDict = false; dictSink = null; onTranscript(e?.code === 'not_granted' ? '[Диктовка не разрешена. Говорите вслух — время считается, а текст впишите после ответа.]' : '[Диктовка не включилась. Говорите вслух — время считается, а текст впишите после ответа.]'); });
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -45,9 +55,9 @@ function createRecorder(onTranscript) {
         mr.start();
       } catch (e) {
         stream = null; mr = null;
-        if (!usedDict) toast('Нет доступа к микрофону — можно напечатать ответ вручную', 3500);
+        if (!usedDict && (IN_CLAUDE || !SR)) onTranscript(IN_CLAUDE ? '[Голосовой ввод в этом окне недоступен. Говорите вслух — время считается, а после ответа впишите, что сказали.]' : '[Нет доступа к микрофону. Говорите вслух — время считается, а после ответа впишите, что сказали.]');
       }
-      if (SR && !usedDict) {
+      if (SR && !usedDict && !IN_CLAUDE) {
         recog = new SR();
         recog.lang = 'en-GB'; recog.continuous = true; recog.interimResults = true;
         recog.onresult = (e) => {
@@ -110,7 +120,7 @@ function cfg() {
 function renderPractice(body) {
   const hist = state.attempts.filter(a => a.skill === 'speaking').slice(-6).reverse();
   body.innerHTML = `
-  ${SR || dict ? '' : '<div class="callout warn">Распознавание речи в этом браузере недоступно. Запись работает там, где есть доступ к микрофону, а то, что вы сказали, можно вписать вручную — метрики посчитаются по тексту.</div>'}
+  <div data-micstatus>${micStatusHTML()}</div>
   <div class="grid grid-3">
     <div class="sheet test-card"><span class="kicker">Полный тест · ~12 минут</span><h3>Mock test</h3><p class="muted" style="margin:0">Part 1 (4 вопроса) → Part 2 (1 мин подготовки + 2 мин) → Part 3 (4 вопроса).</p><div class="row"><a class="btn primary" href="#/speaking/mock">${icons.mic} Начать</a></div></div>
     <div class="sheet test-card"><span class="kicker">Part 1 · интервью</span><h3>Вопросы о вас</h3>
@@ -168,6 +178,7 @@ function runSession(el, title, steps, partLabel, meta = {}) {
       <p class="q-big en">${esc(s.text)}</p>
       <div class="row"><button class="btn sm ghost" id="say">${icons.speaker} Повторить вопрос</button></div>
       ${answerControls(s.part)}
+      <div data-micstatus class="mt">${dictChecked && !dict && IN_CLAUDE ? micStatusHTML() : ''}</div>
     </div>`;
     const ask = () => speak(s.text, { rate: 0.95 });
     $('#say', el).onclick = ask; setTimeout(ask, 300);
