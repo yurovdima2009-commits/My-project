@@ -397,3 +397,26 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .ac .ic { font-size: 30px; line-height: 1.1; }
 .ac b { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
 .ac small { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+/* Часы дня и профиль по часам */
+.clock24 { border-radius: 24px; border: 1px solid var(--line-2); background: var(--card); padding: 14px 14px 16px; text-align: center; }
+.clock24 svg { width: min(280px, 100%); height: auto; display: block; margin: 0 auto; overflow: visible; }
+.clock24 .ring { fill: none; stroke: var(--line-2); }
+.clock24 .seg { stroke: var(--bg-2); stroke-width: 2; cursor: pointer; transition: opacity .2s; }
+.clock24 .seg:hover { opacity: .85; }
+.clock24 .tk { stroke: var(--faint); stroke-width: 1; }
+.clock24 .tk.big { stroke: var(--muted); stroke-width: 1.6; }
+.clock24 text { font: 600 11px var(--body); fill: var(--muted); }
+.clock24 .cv { font: 400 34px var(--display); fill: var(--text); }
+.clock24 .cl { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+.clock24 .nowl { stroke: var(--coral); stroke-width: 2.5; stroke-linecap: round; }
+.clock-span { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.clock-span b { color: var(--text); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--text); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 3px; }
+.hp { display: flex; align-items: stretch; gap: 2px; height: 120px; padding: 10px 2px 0; border-bottom: 1px solid var(--line); }
+.hp .hb { position: relative; flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 0 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.hp .hb i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--sea) 55%, var(--card-solid)); }
+.hp .hb.pk i { background: var(--sea); }
+.hp .hb small { position: absolute; bottom: 2px; left: 0; font-size: 10px; color: var(--muted); font-weight: 600; }

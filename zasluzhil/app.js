@@ -586,6 +586,40 @@ function sumChart(s) {
       <i style="height:${b.work ? Math.max(4, b.work / max * 100) : 0}%"></i>
       <small>${!dense || i % 5 === 0 || i === bars.length - 1 ? b.label : ''}</small></button>`).join('')}</div>`;
 }
+// Часы дня: круг на 24 часа, полночь сверху, каждое сделанное дело — дуга цвета своей сферы
+function dayClock(k) {
+  const C = 130, R1 = 104, R0 = 78, items = dayItems(k).filter(i => i.done && i.start);
+  const pt = (m, r) => { const a = (m % 1440) / 1440 * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const arc = (m1, m2) => { const big = m2 - m1 > 720 ? 1 : 0; const [x1, y1] = pt(m1, R1), [x2, y2] = pt(m2, R1), [x3, y3] = pt(m2, R0), [x4, y4] = pt(m1, R0);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${R1} ${R1} 0 ${big} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}A${R0} ${R0} 0 ${big} 0 ${x4.toFixed(1)} ${y4.toFixed(1)}Z`; };
+  const segs = items.map(i => { const s = startMin(i.start); const e = s + Math.min(i.dur, 1439);
+    return `<path d="${arc(s, e)}" fill="${catColor(i.cat)}" class="seg" data-act="sumBar" data-t="${esc(`${i.start}–${fromMin(e % 1440)} · ${i.title} · ${durTxt(i.dur)}`)}"/>`; }).join('');
+  const ticks = Array.from({ length: 24 }, (_, h) => { const [a, b] = pt(h * 60, R1 + 5), [c, d] = pt(h * 60, R1 + (h % 6 ? 9 : 13)); return `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" class="tk ${h % 6 ? '' : 'big'}"/>`; }).join('');
+  const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R1 + 24); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${pad(h)}</text>`; }).join('');
+  let now = ''; if (k === today()) { const [x1, y1] = pt(nowMin(), R0 - 6), [x2, y2] = pt(nowMin(), R1 + 4); now = `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="nowl"/>`; }
+  const work = items.filter(i => i.cat !== 'rest').reduce((a, i) => a + i.dur, 0);
+  const first = items.length ? items.reduce((a, i) => startMin(i.start) < startMin(a.start) ? i : a) : null;
+  const last = items.length ? items.reduce((a, i) => startMin(i.start) + i.dur > startMin(a.start) + a.dur ? i : a) : null;
+  const cats = CATS.filter(c => items.some(i => i.cat === c.id));
+  return `<div class="clock24"><svg viewBox="-12 -12 284 284" role="img" aria-label="Часы дня: когда ты делал дела">
+      <circle cx="${C}" cy="${C}" r="${(R0 + R1) / 2}" class="ring" stroke-width="${R1 - R0}"/>${ticks}${labels}${segs}${now}
+      <text x="${C}" y="${C - 4}" text-anchor="middle" class="cv">${work ? durShort(work) : '0'}</text><text x="${C}" y="${C + 18}" text-anchor="middle" class="cl">по часам</text></svg>
+    ${first ? `<div class="clock-span">Начал в <b class="num">${first.start}</b> · закончил в <b class="num">${fromMin((startMin(last.start) + last.dur) % 1440)}</b></div>` : '<div class="clock-span">Отметь дела со временем — и они появятся на часах.</div>'}
+    ${cats.length ? `<div class="legend">${cats.map(c => `<span><i style="background:${catColor(c.id)}"></i>${esc(c.name)}</span>`).join('')}</div>` : ''}</div>`;
+}
+// Когда ты продуктивнее: сколько минут дел пришлось на каждый час суток за период
+function hourProfile(s) {
+  const mins = Array(24).fill(0); const start = Math.floor(DAY_END() / 60);
+  for (let k = s.from; k <= s.end; k = addDays(k, 1)) dayItems(k).forEach(i => {
+    if (!i.done || !i.start || i.cat === 'rest') return; const a = startMin(i.start), b = a + i.dur;
+    for (let h = Math.floor(a / 60); h * 60 < b; h++) mins[h % 24] += Math.min(b, (h + 1) * 60) - Math.max(a, h * 60);
+  });
+  if (!mins.some(Boolean)) return '';
+  const order = Array.from({ length: 24 }, (_, i) => (start + i) % 24); const max = Math.max(...mins);
+  const peak = mins.indexOf(max);
+  return `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Когда ты в ударе</h2><span class="aside">пик ${pad(peak)}:00–${pad((peak + 1) % 24)}:00</span></div>
+    <div class="hp">${order.map((h, i) => `<button class="hb ${h === peak ? 'pk' : ''}" data-act="sumBar" data-t="${esc(`${pad(h)}:00–${pad((h + 1) % 24)}:00 · ${mins[h] ? durTxt(mins[h]) + ' дел' : 'пусто'}`)}"><i style="height:${mins[h] ? Math.max(4, mins[h] / max * 100) : 0}%"></i><small>${i % 4 === 0 ? pad(h) : ''}</small></button>`).join('')}</div></div>`;
+}
 function summaryHtml(d) {
   const s = summarize(d.per, d.k);
   const idx = PERS.findIndex(p => p[0] === d.per); const future = s.from > today();
@@ -611,9 +645,11 @@ function summaryHtml(d) {
     ${future ? '<div class="panel empty">Этот период ещё не наступил.</div>' : `
     <div class="sum-big"><small>Время на дела</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
       <span class="sum-line">Сделано <b class="num">${s.done} из ${s.total}</b>${s.rest ? ` · отдых <b class="num">${durTxt(s.rest)}</b>` : ''}${d.per !== 'day' ? ` · башня горела <b class="num">${s.full} ${plural(s.full, 'день', 'дня', 'дней')}</b>` : ''}</span></div>
+    ${d.per === 'day' ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Часы дня</h2><span class="aside">нажми на дугу</span></div>${dayClock(d.k)}</div>` : ''}
     ${doneList}
     ${catRows ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По сферам</h2><span class="aside">${durTxt(s.work + s.rest)}</span></div>${catRows}</div>` : (doneList ? '' : '<div class="panel empty">Пока ничего не отмечено сделанным.</div>')}
-    ${d.per !== 'day' && s.work ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По ${d.per === 'year' ? 'месяцам' : 'дням'}</h2></div>${sumChart(s)}</div>` : ''}`}
+    ${d.per !== 'day' && s.work ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>По ${d.per === 'year' ? 'месяцам' : 'дням'}</h2></div>${sumChart(s)}</div>` : ''}
+    ${d.per !== 'day' ? hourProfile(s) : ''}`}
     <div class="row" style="margin-top:20px">${d.per === 'day' && !future ? `<button class="btn sm" data-act="sumLog">${ICON.plus} Добавить занятие</button>` : ''}<span style="flex:1"></span><button class="btn gold" data-act="sheetClose">Закрыть</button></div>`;
 }
 
