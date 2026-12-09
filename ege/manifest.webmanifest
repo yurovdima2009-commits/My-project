@@ -1,0 +1,17 @@
+{
+  "id": "./?app=ege-kurs",
+  "name": "Курс ЕГЭ",
+  "short_name": "Курс ЕГЭ",
+  "description": "Подготовка к ЕГЭ по русскому языку, математике и обществознанию",
+  "lang": "ru",
+  "start_url": "./?app=ege-kurs",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
