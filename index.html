@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Курс ЕГЭ</title>
-<meta name="claude:search" content="Курс подготовки к ЕГЭ по русскому языку, профильной математике и обществознанию. В каждом предмете уроки по темам: сначала разбор теории с правилами и ловушками, потом практика с проверкой и итог; отдельно варианты в режиме тренировки и пробника на время и минутный блиц. Яркие обложки предметов, опыт и уровни, серия дней, дневная цель, достижения и обратный отсчёт до экзамена.">
+<meta name="claude:search" content="Большой курс подготовки к ЕГЭ по русскому языку, профильной математике и обществознанию: 42 урока с разбором теории, практикой и бесконечными тренажёрами, 75 вариантов в режиме тренировки и пробника на время, задание дня, работа над ошибками и восемь режимов минутного блица. Есть сова-талисман, растущая с уровнем, опыт и серии дней, календарь занятий, слабые темы, достижения и таймер фокуса по методу помидора.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@ a{color:inherit}
 .logo{font-family:Unbounded,sans-serif;font-weight:800;font-size:18px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .logo i{display:inline-flex;gap:3px}.logo i b{width:7px;height:18px;border-radius:2px;display:block}
 nav.main{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
-nav.main a{flex:none;text-decoration:none;font-weight:600;padding:9px 12px;border-radius:10px;min-height:42px;display:flex;align-items:center;gap:7px;color:var(--mute)}
+nav.main a{flex:none;text-decoration:none;font-weight:600;padding:9px 9px;border-radius:10px;min-height:42px;display:flex;align-items:center;gap:7px;color:var(--mute)}
 nav.main a:hover{color:var(--ink);background:var(--soft)}
 nav.main a.on{color:var(--ink);background:var(--soft)}
 nav.main a .dot{width:9px;height:9px;border-radius:50%}
@@ -162,7 +162,7 @@ label.h{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .vcard h3{font-size:20px}
 .vcard .row{margin-top:auto;padding-top:10px}
 .vcard .btn{flex:1 1 auto;padding:8px 12px}
-.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .bcard{background:var(--c);color:var(--on);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:8px;min-height:220px}
 .bcard h3{font-size:22px}.bcard p{margin:0;opacity:.92}
 .bcard .btn{margin-top:auto;background:var(--on);color:var(--c);border-color:var(--on)}
@@ -178,6 +178,70 @@ label.h{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-weight:600;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)}
 .toast b{color:var(--sun)}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+
+.s-day{--c:var(--sun);--on:#1b1300}
+@media(max-width:1400px){.logo span{display:none}}
+.top .in{gap:10px}
+nav.main .cnt{background:var(--rus);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;font-weight:700}
+.chip{text-decoration:none}
+.owlcard{display:flex;gap:12px;align-items:flex-end;margin-top:18px}
+button.owl{border:0;background:transparent;padding:0;min-height:0;width:110px;flex:none;color:var(--ink)}
+button.owl svg{width:110px;height:118px;display:block}
+.wig{animation:wig .5s}
+@keyframes wig{25%{transform:rotate(-8deg)}50%{transform:rotate(7deg) translateY(-6px)}75%{transform:rotate(-4deg)}}
+.bubble{background:var(--soft);border-radius:18px 18px 18px 4px;padding:12px 16px;font-size:15.5px;max-width:44ch;margin-bottom:26px}
+.bubble span{display:block;margin-top:6px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.act{text-decoration:none;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px;background:var(--soft);border:1.5px solid transparent}
+.act:hover{border-color:var(--ink)}
+.act h3{font-size:20px}.act p{margin:0 0 8px;color:var(--mute)}
+.act .btn{margin-top:auto;align-self:flex-start}
+.act.sun{background:var(--sun);color:#1b1300}.act.sun p{color:#4a3a00}
+.act[class*="s-"]:not(.sun){background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.promo4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.promo4 a{text-decoration:none;border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.promo4 a:hover{border-color:var(--ink)}
+.promo4 b{display:block;font-family:Unbounded,sans-serif;font-size:17px;margin-bottom:4px}.promo4 span{font-size:14px;color:var(--mute)}
+.week{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.week span{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 8px;border-radius:12px;background:color-mix(in srgb,var(--on) 12%,transparent);font-weight:700;font-variant-numeric:tabular-nums}
+.week span small{font-weight:500;font-size:13px}
+.week .done{background:var(--on);color:var(--sun)}.week .now{outline:2px solid var(--on)}
+.dayart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-self:stretch;padding:10px}
+.dayart i{border-radius:16px;background:var(--c);min-height:70px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12);transform:rotate(-3deg)}
+.dayart i:nth-child(even){transform:rotate(3deg) translateY(8px)}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mcard{background:var(--c);color:var(--on);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:2px}
+.mcard b{font:800 44px/1.1 Unbounded,sans-serif}
+.mcard .btn{margin-top:10px;background:var(--on);color:var(--c);border-color:var(--on);align-self:flex-start}
+.mlist{list-style:none;padding:0;margin:12px 0 0}
+.mlist li{display:grid;grid-template-columns:12px minmax(0,1fr) auto 3.5em;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mlist .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.mlist b{text-align:right;font-variant-numeric:tabular-nums}
+.empty{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.owlmini svg{width:120px;height:130px;color:var(--ink)}
+.stats.wide{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stats.wide .stat{min-height:0}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,16px);grid-auto-columns:16px;gap:4px;width:max-content}
+.heat i,.legend i{display:inline-block;width:16px;height:16px;border-radius:4px}
+.h0{background:var(--soft);outline:1px solid var(--line)}.h1{background:color-mix(in srgb,var(--ok) 30%,var(--card))}.h2{background:color-mix(in srgb,var(--ok) 55%,var(--card))}.h3{background:color-mix(in srgb,var(--ok) 80%,var(--card))}.h4{background:var(--ok)}
+.legend{display:flex;gap:4px;align-items:center;margin-top:10px}
+.tcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:12px}
+.tcols h3{font-size:17px;margin-bottom:8px;color:var(--c)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 70px 3em;gap:10px;align-items:center;text-decoration:none;padding:5px 0;font-size:14.5px}
+.trow b{text-align:right;font-variant-numeric:tabular-nums}
+.tb2{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.tb2 i{display:block;height:100%;background:var(--c)}
+.focus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.fring{position:relative;width:min(300px,100%);aspect-ratio:1;margin:0 auto}
+.fring svg{width:100%;height:100%}
+.fring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.fring b{font:800 clamp(40px,6vw,56px) Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.tips{padding-left:18px}
+.bh{margin:22px 0 12px;font-size:20px}
+.answers.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vcard.perf{outline:2px solid var(--ok)}
+@media(max-width:900px){.acts{grid-template-columns:minmax(0,1fr)}.promo4{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:minmax(0,1fr)}.tcols{grid-template-columns:minmax(0,1fr)}.focus{grid-template-columns:minmax(0,1fr)}.stats.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.dayart{display:none}}
+@media(max-width:600px){button.owl,button.owl svg{width:84px}button.owl svg{height:92px}.bubble{font-size:15px}.answers.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.wig{animation:none}}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.covers{grid-template-columns:minmax(0,1fr)}.cover{min-height:0;flex-direction:row;align-items:stretch}.cover svg.art{width:38%;flex:none;min-height:170px}.cover .meta{padding:20px;flex:1;align-self:center}.split{grid-template-columns:minmax(0,1fr)}.run{grid-template-columns:minmax(0,1fr)}.bgrid{grid-template-columns:minmax(0,1fr)}.bcard{min-height:0}.shead .in{grid-template-columns:minmax(0,1fr)}.shead svg.art{display:none}}
 @media(max-width:600px){.chips .chip.xp{display:none}.cover{flex-direction:column}.cover svg.art{width:100%;min-height:140px;height:140px}.lcard{grid-template-columns:minmax(0,1fr)}.path:before{left:21px}.node{width:46px;height:46px;font-size:17px}.path li{gap:12px}.cells{font-size:20px;letter-spacing:12px;background-size:calc(1ch + 12px) 100%;padding-left:7px}.result{grid-template-columns:minmax(0,1fr)}.answers{grid-template-columns:minmax(0,1fr)}.promo{grid-template-columns:minmax(0,1fr)}.sheet{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.logo span{display:none}}
 @media(prefers-reduced-motion:reduce){.cover{transition:none}}
@@ -189,8 +253,12 @@ function I(q,o,e){return{k:'in',q:q,o:o,e:e}}
 function M(q,a,e){return{k:'mu',q:q,o:[a],e:e}}
 </script>
 <script src="data-rus.js"></script>
+<script src="data-rus2.js"></script>
 <script src="data-math.js"></script>
+<script src="data-math2.js"></script>
 <script src="data-soc.js"></script>
+<script src="data-soc2.js"></script>
+<script src="data-banks.js"></script>
 </head>
 <body>
 <header class="top"><div class="in">
