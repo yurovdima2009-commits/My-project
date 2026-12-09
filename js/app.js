@@ -69,24 +69,23 @@ function metroMap(big){
    <text x="${x}" y="${r.yy+(k===1?-22:30)}" text-anchor="middle" class="mcode">${esc(SHORT[s.id]||s.code)}</text></a>`})});
  return `<div class="mapscroll"><svg viewBox="-10 20 880 310" class="metro" role="img" aria-label="Карта программы BBA: три линии — три курса">${lines}${st}
  <g class="term"><rect x="820" y="276" width="44" height="28" rx="4"/><text x="842" y="295" text-anchor="middle">GRAD</text></g>
- <text x="40" y="40" class="mline-l" style="fill:var(--y1)">1 КУРС</text><text x="60" y="214" class="mline-l" style="fill:var(--y2)">2 КУРС</text><text x="60" y="268" class="mline-l" style="fill:var(--y3)">3 КУРС</text></svg></div>`}
+ <text x="40" y="40" class="mline-l" style="fill:var(--y1)">1 курс</text><text x="60" y="214" class="mline-l" style="fill:var(--y2)">2 курс</text><text x="60" y="268" class="mline-l" style="fill:var(--y3)">3 курс</text></svg></div>`}
 
 /* ---------- страницы ---------- */
 const V={};
-const head=(eyebrow,title,lead,col)=>`<section class="phead" style="--lc:${col||'var(--gold)'}"><div class="wrap"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div></section>`;
+const head=(eyebrow,title,lead,col)=>`<section class="phead" style="--lc:${col||'var(--acc)'}"><div class="wrap"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div></section>`;
 
 V.home=()=>{
  const{r,n}=rank(S.xp);const solved=Object.values(S.ex).filter(Boolean).length;const total=Object.keys(SUBJ).reduce((s,k)=>s+SUBJ[k].weeks.reduce((a,w)=>a+w.x.length,0),0);
  let next=null;for(const s of allSubj){if(!SUBJ[s.id])continue;const w=SUBJ[s.id].weeks.findIndex((_,i)=>weekProg(s.id,i)<1);if(w>=0){next={s,w};break}}
  const d=today(),todayXP=S.days[d]||0,gs=window.GAME.summary({load:()=>S.game});
  const labsDone=Object.keys(S.labBest).length,storiesDone=Object.values(S.story).filter(x=>x.done).length;
- return `<section class="hero"><div class="wrap"><div class="hero-t"><span class="eyebrow">UOWD · Bachelor of Business Administration</span><h1>Твой маршрут до диплома и своего бизнеса в Дубае</h1><p class="lead">Три линии — три курса. Каждая станция — предмет: конспекты по неделям, разборы, задачи с автопроверкой, экзамены. Плюс реальные истории, проекты-симуляции и бизнес-игра.</p></div>
- ${metroMap(true)}</div></section>
- <section class="wrap band"><div class="stats">
+ return `<section class="hero"><div class="wrap"><div class="hero-g"><div class="hero-t"><span class="eyebrow">UOWD · Bachelor of Business Administration</span><h1>Твой маршрут до диплома и своего бизнеса в Дубае</h1><p class="lead">Три линии — три курса. Каждая станция — предмет: конспекты по неделям, разборы, задачи с автопроверкой, экзамены. Плюс реальные истории, проекты-симуляции и бизнес-игра.</p></div><div class="stats">
   <div class="stat"><span>Ранг</span><b>${r[1]}</b><small>${n?`до «${n[1]}» ${n[0]-S.xp} XP`:'максимум'}</small></div>
   <div class="stat"><span>Задач решено</span><b>${solved} / ${total}</b><small>курс 1</small></div>
   <div class="stat"><span>Серия</span><b>${S.streak.n} дн.</b><small>сегодня ${todayXP} XP</small></div>
-  <div class="stat"><span>Проекты</span><b>${labsDone} / ${LABS.length}</b><small>историй пройдено: ${storiesDone}</small></div></div></section>
+  <div class="stat"><span>Проекты</span><b>${labsDone} / ${LABS.length}</b><small>историй пройдено: ${storiesDone}</small></div></div></div>
+ ${metroMap(true)}</div></section>
  <section class="wrap band grid2">
   <div class="sign red"><span class="eyebrow">Следующая станция</span>${next?`<h2>${esc(next.s.code==='200-level'||next.s.code==='300-level'?next.s.title:next.s.code)} · ${WK(next.w)}</h2><p>${esc(SUBJ[next.s.id].weeks[next.w].t)} — ${esc(next.s.ru)}</p><a class="btn primary" href="#w/${next.s.id}/${next.w+1}">Продолжить</a>`:'<h2>Первый курс пройден</h2><p>Сдай финальные экзамены по всем предметам.</p><a class="btn primary" href="#tests">К тестам</a>'}</div>
   <div class="sign"><span class="eyebrow">План на сегодня</span><ul class="todo">
@@ -95,12 +94,12 @@ V.home=()=>{
    <li class="${S.check['game'+d]?'on':''}">Прожить месяц в своём стартап-проекте</li></ul>
    <div class="row"><a class="btn" href="#labs">Проекты</a><a class="btn" href="#game">${gs?'Продолжить проект':'Стартап-студия'}</a></div></div></section>
  <section class="wrap band"><div class="tiles">
-  <a class="tile" href="#labs" style="--lc:var(--gold)"><span>Практика</span><b>7 проектов-симуляций</b><small>Цены, бухгалтерия, инвестиции, переговоры, кризис</small></a>
+  <a class="tile" href="#labs" style="--lc:var(--acc)"><span>Практика</span><b>7 проектов-симуляций</b><small>Цены, бухгалтерия, инвестиции, переговоры, кризис</small></a>
   <a class="tile" href="#stories" style="--lc:var(--y1)"><span>Истории</span><b>${STORIES.length} историй с решениями</b><small>Рашид, Emirates, Emaar, Careem, Huda Beauty…</small></a>
   <a class="tile" href="#tests" style="--lc:var(--y2)"><span>Тесты</span><b>Экзамены как в UOWD</b><small>Midterm, final, блиц и экзамен по Дубаю</small></a>
   <a class="tile" href="#dubai" style="--lc:var(--y3)"><span>Дубай</span><b>Бизнес в Дубае</b><small>Районы, калькулятор открытия, налоги, право</small></a>
   <a class="tile" href="#uni" style="--lc:var(--ink)"><span>UOWD</span><b>Учёба и подготовка</b><small>Оценки, WAM, отчёты, Harvard, Excel</small></a>
-  <a class="tile" href="#game" style="--lc:var(--gold)"><span>Стартап-студия</span><b>${gs?esc(gs.name):'Запусти свой проект'}</b><small>${gs?esc(gs.txt):'Интервью, бизнес-план и 12 месяцев на реальных цифрах'}</small></a></div></section>`};
+  <a class="tile" href="#game" style="--lc:var(--acc)"><span>Стартап-студия</span><b>${gs?esc(gs.name):'Запусти свой проект'}</b><small>${gs?esc(gs.txt):'Интервью, бизнес-план и 12 месяцев на реальных цифрах'}</small></a></div></section>`};
 
 V.learn=()=>head('Программа','Карта BBA','Структура восстановлена по открытым материалам UOWD: первый курс — общий бизнес-фундамент, дальше — углубление и капстоун. Сверяй коды предметов со своим handbook.')+
  `<section class="wrap band">${metroMap(true)}</section>`+
@@ -115,7 +114,7 @@ V.s=([id])=>{const s=subj(id);if(!s)return V.notfound();const col=LINE[s.y];
 
 V.w=([id,n])=>{const s=subj(id);n=+n;if(!s||!SUBJ[id]||!SUBJ[id].weeks[n-1])return V.notfound();const w=SUBJ[id].weeks[n-1],col=LINE[s.y],pre=`${id}.${n-1}`;
  const nw=SUBJ[id].weeks.length;
- return `<section class="phead" style="--lc:${col}"><div class="wrap"><a class="crumb" href="#s/${id}">← ${esc(s.code)} ${esc(s.ru)}</a><span class="eyebrow">Блок ${n} из ${nw} · ${WK(n-1)} семестра</span><h1>${esc(w.t)}</h1><nav class="toc"><a href="#n-notes">Конспект</a><a href="#n-terms">Термины</a><a href="#n-ex">Разбор</a><a href="#n-dxb">Дубай</a><a href="#n-pr">Задачи</a></nav></div></section>
+ return `<section class="phead" style="--lc:${col}"><div class="wrap"><a class="crumb" href="#s/${id}">← ${esc(s.code)} ${esc(s.ru)}</a><span class="eyebrow">Блок ${n} из ${nw} · ${WK(n-1)} семестра</span><h1>${esc(w.t).replace(' · ','&nbsp;· ')}</h1><nav class="toc"><a href="#n-notes">Конспект</a><a href="#n-terms">Термины</a><a href="#n-ex">Разбор</a><a href="#n-dxb">Дубай</a><a href="#n-pr">Задачи</a></nav></div></section>
  <article class="wrap band week"><section id="n-notes" class="notes"><h2>Конспект</h2>${w.n}</section>
  <section id="n-terms"><h2>Термины <small class="mut">нажми на карточку</small></h2><div class="cards">${w.k.map((k,i)=>`<button class="fc ${S.cards[pre+'.'+i]?'known':''}" data-fc="${pre}.${i}"><span class="f1"><b>${esc(k[0])}</b></span><span class="f2"><b>${esc(k[1])}</b><small>${esc(k[2])}</small></span></button>`).join('')}</div></section>
  <div id="n-ex">${(Array.isArray(w.w)?w.w:[w.w]).map(e=>`<section class="worked"><h2>${esc(e.t)}</h2><ol class="steps">${e.s.map((x,i)=>`<li ${i?'hidden':''}>${x}</li>`).join('')}</ol>${e.s.length>1?'<button class="btn nextstep">Следующий шаг</button>':''}</section>`).join('')}</div>
@@ -134,7 +133,7 @@ let EXAM=null,examTimer=null;
 V.tests=()=>head('Тесты','Экзамены и тренировки','Экзамен идёт без подсказок и с таймером, оценка — по шкале UOW: HD, D, C, P, F. Ответы и объяснения — после сдачи.','var(--y2)')+
  `<section class="wrap band"><h2>Быстрые форматы</h2><div class="tiles">
   <a class="tile" href="#exam/mix/all" style="--lc:var(--y1)"><span>Сводный экзамен</span><b>Весь первый курс</b><small>24 вопроса из всех 8 предметов, 50 минут</small></a>
-  <a class="tile" href="#blitz" style="--lc:var(--gold)"><span>Блиц</span><b>90 секунд</b><small>Сколько задач решишь подряд? Ошибка — минус 3 секунды</small></a>
+  <a class="tile" href="#blitz" style="--lc:var(--acc)"><span>Блиц</span><b>90 секунд</b><small>Сколько задач решишь подряд? Ошибка — минус 3 секунды</small></a>
   <a class="tile" href="#exam/dubai/all" style="--lc:var(--y3)"><span>Дубай</span><b>Экзамен по бизнесу в Дубае</b><small>15 вопросов: налоги, право, зоны, культура</small></a>
   <a class="tile" href="#exam/hard/all" style="--lc:var(--ink)"><span>Хардкор</span><b>Только сложные задачи</b><small>15 задач уровня «Хардкор» и «Норм»</small></a></div>
   ${S.exam.blitz?`<p class="mut">Рекорд блица: ${S.exam.blitz} задач.</p>`:''}</section>
@@ -161,7 +160,7 @@ V.exam.after=()=>{const E=EXAM;const els=[];app.querySelectorAll('[data-q]').for
  $('#submit').onclick=()=>{const left=els.filter((e,i)=>EX.empty(E.qs[i],EX.read(e,E.qs[i]))).length;if(left&&!confirm(`Без ответа: ${left}. Всё равно сдать?`))return;finish()};
  clearInterval(examTimer);examTimer=setInterval(()=>{const t=$('#timer');if(!t){clearInterval(examTimer);return}const ms=E.end-Date.now();if(ms<=0){t.textContent='0:00';finish();return}const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);t.textContent=m+':'+String(s).padStart(2,'0');t.classList.toggle('neg',ms<120000)},500)};
 
-V.blitz=()=>`<section class="phead" style="--lc:var(--gold)"><div class="wrap"><a class="crumb" href="#tests">← Тесты</a><span class="eyebrow">Блиц · 90 секунд</span><h1>Реши как можно больше</h1><p class="lead">Только быстрые вопросы: выбор ответа. Верно — следующий, ошибка — минус 3 секунды.</p></div></section>
+V.blitz=()=>`<section class="phead" style="--lc:var(--acc)"><div class="wrap"><a class="crumb" href="#tests">← Тесты</a><span class="eyebrow">Блиц · 90 секунд</span><h1>Реши как можно больше</h1><p class="lead">Только быстрые вопросы: выбор ответа. Верно — следующий, ошибка — минус 3 секунды.</p></div></section>
  <section class="wrap band"><div class="blitz" id="blitz"><button class="btn primary big" id="bgo">Старт</button>${S.exam.blitz?`<p class="mut">Рекорд: ${S.exam.blitz}</p>`:''}</div></section>`;
 V.blitz.after=()=>{$('#bgo').onclick=()=>{const all=EX.shuffle(CUR[0].subjects.flatMap(s=>pool(s.id,'final')).concat(DUBAI_X.map(clone)).filter(x=>x.t==='mcq'));let i=0,sc=0,end=Date.now()+90000;const box=$('#blitz');
  const show=()=>{const x=all[i%all.length];const o=EX.shuffle(x.o.map((_,k)=>k));box.innerHTML=`<div class="bhead"><span id="bt">90</span><b>${sc}</b></div><div class="exq">${x.q}</div><div class="bopts">${o.map(k=>`<button class="opt-b" data-k="${k}">${x.o[k]}</button>`).join('')}</div>`;
@@ -187,9 +186,9 @@ V.story.after=([id])=>{const s=STORIES.find(x=>x.id===id);if(!s)return;const P=S
  const re=$('#st-re');if(re)re.onclick=()=>{S.story[id]={dec:{}};save();route()}};
 
 /* ---------- проекты ---------- */
-V.labs=()=>head('Практика','Проекты-симуляции','Не «впиши цифру», а реальные решения: запускаешь эксперименты, ведёшь учёт, инвестируешь, торгуешься и спасаешь репутацию. Всё проверяется автоматически, оценка — по шкале UOW.','var(--gold)')+
- `<section class="wrap band"><div class="labgrid">${LABS.map((l,i)=>{const b=S.labBest[l.id];return`<a class="lab" href="#lab/${l.id}"><span class="num">${String(i+1).padStart(2,'0')}</span><b>${esc(l.title)}</b><p>${esc(l.sub)}</p><div class="chips">${l.skills.map(s=>`<span>${esc(s)}</span>`).join('')}</div>${b!=null?`<span class="best g-${grade(b)}">${grade(b)} · ${Math.round(b)}%</span>`:''}</a>`}).join('')}</div></section>`;
-V.lab=([id])=>{const l=LABS.find(x=>x.id===id);if(!l)return V.notfound();return `<section class="phead" style="--lc:var(--gold)"><div class="wrap"><a class="crumb" href="#labs">← Проекты</a><span class="eyebrow">Проект · ${l.skills.join(' · ')}</span><h1>${esc(l.title)}</h1><p class="lead">${esc(l.sub)}</p></div></section><section class="wrap band"><div class="labbox" id="labbox"></div></section>`};
+V.labs=()=>head('Практика','Проекты-симуляции','Не «впиши цифру», а реальные решения: запускаешь эксперименты, ведёшь учёт, инвестируешь, торгуешься и спасаешь репутацию. Всё проверяется автоматически, оценка — по шкале UOW.','var(--acc)')+
+ `<section class="wrap band"><div class="labgrid">${LABS.map((l,i)=>{const b=S.labBest[l.id];return`<a class="lab" href="#lab/${l.id}"><b>${esc(l.title)}</b><p>${esc(l.sub)}</p><div class="chips">${l.skills.map(s=>`<span>${esc(s)}</span>`).join('')}</div>${b!=null?`<span class="best g-${grade(b)}">${grade(b)} · ${Math.round(b)}%</span>`:''}</a>`}).join('')}</div></section>`;
+V.lab=([id])=>{const l=LABS.find(x=>x.id===id);if(!l)return V.notfound();return `<section class="phead" style="--lc:var(--acc)"><div class="wrap"><a class="crumb" href="#labs">← Проекты</a><span class="eyebrow">Проект · ${l.skills.join(' · ')}</span><h1>${esc(l.title)}</h1><p class="lead">${esc(l.sub)}</p></div></section><section class="wrap band"><div class="labbox" id="labbox"></div></section>`};
 V.lab.after=([id])=>{const l=LABS.find(x=>x.id===id);if(!l)return;
  const ctx={state:(k,init)=>S.lab[k]||(S.lab[k]=init()),save,done:(k,p)=>{p=Math.round(p);const b=S.labBest[k];if(b==null||p>b)S.labBest[k]=p;S.check['lab'+today()]=1;addXP(Math.round(p))},reset:k=>{delete S.lab[k];save()}};
  l.render($('#labbox'),ctx)};
