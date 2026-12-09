@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЕГЭ-тренажёр</title>
+<meta name="claude:search" content="Тренажёр для подготовки к ЕГЭ по русскому языку, профильной математике и обществознанию. Решаешь задания в формате первой части экзамена, вписываешь ответ в клеточки бланка, получаешь проверку и разбор, повторяешь ошибки и смотришь шпаргалку. Оформлен как школьная тетрадь в клетку с синей ручкой и красной пометкой учителя; есть обратный отсчёт до экзамена.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700;800&family=PT+Mono&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and encouraging
+   IDEA a school notebook in клетку with the ЕГЭ answer form: tasks written in ink, checked in teacher's red
+   PICTURE the open task card with the answer typed into blank-form cells, beside the answer-sheet grid of task numbers
+   COLOUR white grid paper, ballpoint ink blue, teacher red accent, quiet green for correct
+   TYPE Golos Text for text, PT Mono for answer cells, Caveat for the teacher's remarks
+   LAYOUT laptop: title row, subject tabs, task card 2/3 + sheet 1/3; phone: stacked title, card, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10162a);--grid:light-dark(#dbe7f6,#1c2540);--ink:light-dark(#18275f,#dfe6ff);--mute:light-dark(#55608a,#9aa6cf);--red:light-dark(#d42a2a,#ff6b6b);--ok:light-dark(#17824a,#4fd18b);--card:light-dark(#ffffff,#151d36);--edge:light-dark(#b9c9e6,#2d3a63);--soft:light-dark(#eef4fc,#1a2342)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 48px;border-left:2px solid color-mix(in srgb,var(--red) 55%,transparent)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.count{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:8px 12px}
+.count b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.count label{font-size:14px;color:var(--mute)}
+input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;min-height:40px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tabs button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--edge);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs small{font-weight:400;opacity:.75;margin-left:6px;white-space:nowrap}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1.5px solid var(--edge);border-radius:16px;padding:clamp(18px,3vw,30px);box-shadow:0 2px 0 var(--edge)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px;margin-bottom:10px}
+.num{font-family:"PT Mono",monospace;font-size:15px;color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:1px 8px}
+.q{font-size:clamp(18px,2.2vw,21px);line-height:1.5;margin:0 0 18px;white-space:pre-line}
+.opts{display:grid;gap:8px;margin-bottom:18px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1.5px solid transparent;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.opt span{font-family:"PT Mono",monospace;font-weight:700;flex:none}
+.opt[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--card))}
+.opt.right{border-color:var(--ok)}
+.opt.wrong{border-color:var(--red)}
+.cells{display:block;width:100%;max-width:calc(17 * (1ch + 16px) + 4px);font-family:"PT Mono",monospace;font-size:24px;text-transform:uppercase;letter-spacing:16px;padding:8px 0 8px 9px;border:2px solid var(--ink);border-radius:4px;color:var(--ink);background-color:var(--card);background-image:linear-gradient(90deg,transparent calc(100% - 1.5px),var(--edge) 0);background-size:calc(1ch + 16px) 100%;background-position:1px 0;margin-bottom:6px}
+.hint{font-size:14px;color:var(--mute);margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.verdict{margin-top:20px;padding-top:16px;border-top:1.5px dashed var(--edge)}
+.mark{font-family:Caveat,cursive;font-size:32px;line-height:1.1;margin:0 0 6px}
+.mark.ok{color:var(--ok)}.mark.bad{color:var(--red)}
+.exp{margin:0;max-width:68ch}
+.side{display:grid;gap:20px}
+h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+.sheet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sheet button{font-family:"PT Mono",monospace;font-size:16px;min-height:44px;border:1.5px solid var(--edge);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer;position:relative}
+.sheet button.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.sheet button.bad{background:color-mix(in srgb,var(--red) 16%,var(--card));border-color:var(--red)}
+.sheet button.cur{outline:2.5px solid var(--ink);outline-offset:1px}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;display:flex;margin:12px 0 6px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.modes .btn{font-size:15px;padding:8px 12px}
+.modes .btn[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+details{background:var(--card);border:1.5px solid var(--edge);border-radius:16px;padding:0 clamp(18px,3vw,30px);margin-top:20px}
+summary{cursor:pointer;font-weight:700;font-size:20px;padding:16px 0;min-height:44px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px;padding-bottom:22px}
+.rules div{border-top:1.5px solid var(--edge);padding-top:10px}
+.rules h3{font-size:16px;margin:0 0 4px}
+.rules p{margin:0;font-size:15px;white-space:pre-line}
+.empty{font-family:Caveat,cursive;font-size:28px;color:var(--ok);margin:0}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.sheet{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}}
+@media(max-width:600px){.cells{font-size:20px;letter-spacing:12px;background-size:calc(1ch + 12px) 100%;padding-left:7px}.tabs button{flex:1 1 auto}}
+@media(prefers-reduced-motion:no-preference){.verdict{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ЕГЭ-тренажёр</h1>
+  <div class="count"><b id="days">—</b><span id="daysw">дней до экзамена</span><label for="exam">дата:</label><input type="date" id="exam"></div>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<main class="grid">
+  <section class="card" id="task" aria-live="polite"></section>
+  <aside class="side">
+    <div class="card">
+      <h2>Бланк заданий</h2>
+      <div class="sheet" id="sheet"></div>
+      <div class="bar" id="bar"></div>
+      <div class="legend" id="legend"></div>
+      <div class="modes">
+        <button class="btn" id="mAll" aria-pressed="true">Все задания</button>
+        <button class="btn" id="mBad" aria-pressed="false">Только ошибки</button>
+        <button class="btn" id="reset">Сбросить</button>
+      </div>
+    </div>
+  </aside>
+</main>
+<details id="cheat"><summary>Шпаргалка по предмету</summary><div class="rules" id="rules"></div></details>
+<p class="foot">Задания составлены в формате первой части ЕГЭ для тренировки, это не официальные материалы ФИПИ. Прогресс хранится только в этом браузере. Расписание ЕГЭ-2027 уточняй на официальном сайте и впиши дату своего экзамена.</p>
+</div>
+<script>
+{
+const SUB={
+rus:{n:'Русский язык',rules:[
+['Н и НН в прилагательных','-ан-, -ян-, -ин- → одна Н: кожаный, глиняный, гусиный.\nИсключения: стеклянный, оловянный, деревянный.\n-онн-, -енн- → НН: революционный, клюквенный (но ветреный).'],
+['Пре- и при-','ПРИ-: приближение (пришить), присоединение, неполнота (приоткрыть).\nПРЕ-: «очень» (премилый), «пере-» (преодолеть, преграда).'],
+['Чередование в корнях','-раст-/-ращ-/-рос-: перед СТ и Щ — А, иначе О.\nИсключения: росток, ростовщик, отрасль, Ростов.\n-гар-/-гор-: без ударения — О (загорать).\n-зар-/-зор-: без ударения — А (заря).'],
+['НЕ с разными частями речи','С глаголами и деепричастиями раздельно: не был, не видя.\nСлитно, если без НЕ не употребляется: ненавидеть, небрежный, негодовать.'],
+['Запятая перед И','Между частями сложного предложения запятая нужна: Солнце село, и зажглись звёзды.\nНе нужна, если есть общий второстепенный член: Вечером солнце село и зажглись звёзды.'],
+['Трудные ударения','каталОг, договОр, звонИт, тОрты, бАнты, жалюзИ, щавЕль, красИвее, оптОвый, освЕдомиться, кУхонный, свЁкла.']]},
+math:{n:'Математика',rules:[
+['Логарифмы','logₐb = c ⇔ aᶜ = b\nlogₐ(xy) = logₐx + logₐy\nlogₐxⁿ = n·logₐx\nОДЗ: x > 0, a > 0, a ≠ 1'],
+['Производные','(xⁿ)′ = n·xⁿ⁻¹, (C)′ = 0\n(sin x)′ = cos x, (cos x)′ = −sin x\n(eˣ)′ = eˣ, (ln x)′ = 1/x\nf′ меняет знак с − на + → точка минимума'],
+['Тригонометрия','sin²α + cos²α = 1\nsin π/6 = 1/2, cos π/3 = 1/2\nsin π/4 = cos π/4 = √2/2\ntg α = sin α / cos α'],
+['Площади','Треугольник: S = ½ah, формула Герона S = √(p(p−a)(p−b)(p−c))\nКвадрат по диагонали: S = d²/2\nКруг: S = πr²'],
+['Прогрессии','Арифметическая: aₙ = a₁ + (n−1)d\nГеометрическая: bₙ = b₁·qⁿ⁻¹'],
+['Вероятность','P = благоприятные / все исходы\nНесовместные события: P(A+B) = P(A) + P(B)\nНезависимые: P(AB) = P(A)·P(B)']]},
+soc:{n:'Обществознание',rules:[
+['Органы власти РФ','Федеральное Собрание = Совет Федерации + Государственная Дума.\nПрезидент: срок 6 лет, кандидат не моложе 35 лет.\nДепутат Госдумы: с 21 года.'],
+['Дееспособность','Полная — с 18 лет; досрочно (эмансипация) с 16 лет при работе по трудовому договору или предпринимательстве, при вступлении в брак.\nЧастичная — с 6 до 14 лет, неполная — с 14 до 18.'],
+['Виды ответственности','Уголовная — преступления (УК).\nАдминистративная — проступки (КоАП).\nДисциплинарная — нарушение трудовой дисциплины.\nГражданско-правовая — имущественный вред, договоры.'],
+['Спрос и предложение','Закон спроса: цена ↑ → величина спроса ↓.\nСдвиг кривой спроса — из-за неценовых факторов: доходы, вкусы, цены других товаров.'],
+['Налоги','Прямые: НДФЛ, налог на прибыль, на имущество.\nКосвенные: НДС, акцизы, пошлины — включены в цену.'],
+['Признаки государства','Публичная власть, суверенитет, территория, налоги, право, монополия на законное принуждение.']]}
+};
+const T=[
+['rus','Ударение','В каком слове ударение поставлено НЕВЕРНО?','ch',['звонИт','тОрты','катАлог','красИвее'],2,'Правильно: каталОг. Остальные слова записаны верно.'],
+['rus','Ударение','В каком слове ударение поставлено НЕВЕРНО?','ch',['жалюзИ','щавЕль','дОговор','освЕдомиться'],2,'Правильно: договОр, мн. ч. договОры.'],
+['rus','Паронимы','Исправьте лексическую ошибку, подобрав пароним к выделенному слову. Запишите слово.\n\nСпасти котёнка из колодца было ГУМАНИСТИЧЕСКИМ поступком.','in',['гуманным','гуманный'],0,'Гуманный — человечный (гуманный поступок). Гуманистический — относящийся к гуманизму как учению.'],
+['rus','Грамматические нормы','В каком сочетании допущена ошибка в образовании формы слова?','ch',['пара носков','много яблок','пять помидор','нет сапог'],2,'Правильно: пять помидоров. А «носков», «яблок», «сапог» — нормативные формы.'],
+['rus','Приставки','Вставьте пропущенную букву и запишите слово целиком.\n\nПР..ОДОЛЕТЬ','in',['преодолеть'],0,'Приставка ПРЕ- в значении «пере-»: преодолеть = перейти через препятствие.'],
+['rus','Н / НН','Запишите слово, вставив Н или НН.\n\nДЕРЕВЯ..ЫЙ дом','in',['деревянный'],0,'Суффикс -ян- пишется с одной Н, но слово «деревянный» — исключение, как стеклянный и оловянный.'],
+['rus','Н / НН','Запишите слово, вставив Н или НН.\n\nКОЖА..ЫЙ ремень','in',['кожаный'],0,'Суффикс -ан- в отыменном прилагательном: одна Н.'],
+['rus','НЕ с разными частями речи','В каком случае НЕ пишется слитно?','ch',['(НЕ)БЫЛ на уроке','(НЕ)ВИДЯ дороги','(НЕ)БРЕЖНЫЙ почерк','(НЕ)МОГ уснуть'],2,'«Небрежный» без НЕ не употребляется в этом значении — пишем слитно. С глаголами и деепричастиями НЕ раздельно.'],
+['rus','Корни с чередованием','Вставьте пропущенную букву и запишите слово.\n\nР..СТОК','in',['росток'],0,'Росток — исключение из правила -раст-/-рос- (перед СТ обычно А: растение).'],
+['rus','Ъ и Ь','Вставьте пропущенную букву и запишите слово.\n\nС..ЁМКА','in',['съёмка','съемка'],0,'Ъ пишется после приставки на согласную перед Е, Ё, Ю, Я.'],
+['rus','-ТСЯ / -ТЬСЯ','Вставьте пропущенные буквы и запишите слово.\n\nЕму не ХОЧЕТ..СЯ спать.','in',['хочется'],0,'Задаём вопрос: (что делает?) хочется — без Ь.'],
+['rus','Пунктуация','Сколько запятых нужно поставить?\n\nСолнце село и в небе зажглись первые звёзды.','in',['1'],0,'Это сложносочинённое предложение без общего члена: «Солнце село, и в небе зажглись…»'],
+['rus','Пунктуация','Сколько запятых нужно поставить?\n\nКнига лежавшая на столе принадлежала старшему брату.','in',['2'],0,'Причастный оборот после определяемого слова выделяется с двух сторон: «Книга, лежавшая на столе, принадлежала…»'],
+['rus','Средства выразительности','Какое средство использовано?\n\n«Лес, точно терем расписной, лиловый, золотой, багряный…» (И. Бунин)','ch',['метафора','сравнение','олицетворение','гипербола'],1,'Союз «точно» вводит сравнение.'],
+['rus','Средства выразительности','Какое средство использовано?\n\n«Спит земля в сиянье голубом…» (М. Лермонтов)','ch',['олицетворение','эпитет','литота','антитеза'],0,'Земле приписано действие живого существа — «спит».'],
+['math','Вычисления','Найдите значение выражения:\n\n(2/5 + 1,6) · 3','in',['6'],0,'2/5 = 0,4; 0,4 + 1,6 = 2; 2 · 3 = 6.'],
+['math','Уравнения','Решите уравнение:\n\nlog₂(x + 3) = 4','in',['13'],0,'x + 3 = 2⁴ = 16, x = 13. ОДЗ x > −3 выполнено.'],
+['math','Уравнения','Решите уравнение:\n\n2ˣ⁻¹ = 32','in',['6'],0,'32 = 2⁵, значит x − 1 = 5, x = 6.'],
+['math','Уравнения','Решите уравнение:\n\n√(3x + 4) = 5','in',['7'],0,'3x + 4 = 25, x = 7. Проверка: √25 = 5.'],
+['math','Вероятность','В урне 4 красных и 6 синих шаров. Наугад достают один. Найдите вероятность, что он красный.','in',['0.4'],0,'Благоприятных исходов 4, всего 10: P = 4/10 = 0,4.'],
+['math','Вероятность','Монету бросают дважды. Найдите вероятность того, что орёл выпадет ровно один раз.','in',['0.5'],0,'Исходы: ОО, ОР, РО, РР. Подходят ОР и РО: 2/4 = 0,5.'],
+['math','Планиметрия','Катеты прямоугольного треугольника равны 6 и 8. Найдите гипотенузу.','in',['10'],0,'По теореме Пифагора: √(36 + 64) = √100 = 10.'],
+['math','Планиметрия','Стороны треугольника равны 13, 14 и 15. Найдите его площадь.','in',['84'],0,'Полупериметр p = 21. S = √(21·8·7·6) = √7056 = 84.'],
+['math','Планиметрия','Диагональ квадрата равна 10. Найдите его площадь.','in',['50'],0,'S = d²/2 = 100/2 = 50.'],
+['math','Производная','Найдите точку минимума функции:\n\ny = x³ − 3x² + 2','in',['2'],0,'y′ = 3x² − 6x = 3x(x − 2). В точке x = 2 производная меняет знак с − на +, это минимум.'],
+['math','Производная','Найдите значение производной функции f(x) = x² + 3x в точке x₀ = 2.','in',['7'],0,'f′(x) = 2x + 3, f′(2) = 7.'],
+['math','Текстовые задачи','Товар стоил 800 рублей, затем цена выросла на 15%. Сколько рублей стоит товар теперь?','in',['920'],0,'800 · 1,15 = 920.'],
+['math','Текстовые задачи','Собственная скорость лодки 12 км/ч, скорость течения 3 км/ч. За сколько часов лодка пройдёт 45 км против течения?','in',['5'],0,'Скорость против течения 12 − 3 = 9 км/ч; 45 : 9 = 5.'],
+['math','Тригонометрия','Известно, что cos α = 0,6. Найдите sin²α.','in',['0.64'],0,'sin²α = 1 − cos²α = 1 − 0,36 = 0,64.'],
+['math','Функции','Найдите наибольшее значение функции y = −x² + 4x + 1.','in',['5'],0,'Вершина параболы x = 2, y(2) = −4 + 8 + 1 = 5. Ветви вниз — это максимум.'],
+['math','Неравенства','Сколько целых чисел являются решениями неравенства x² − 5x + 4 < 0?','in',['2'],0,'Корни 1 и 4, решение 1 < x < 4. Целые: 2 и 3 — их два.'],
+['soc','Политика','Из каких палат состоит Федеральное Собрание РФ?','ch',['Совет Федерации и Государственная Дума','Правительство и Государственная Дума','Верховный суд и Совет Федерации','Государственный совет и Совет безопасности'],0,'Федеральное Собрание — парламент РФ из двух палат: Совета Федерации и Государственной Думы.'],
+['soc','Политика','На сколько лет избирается Президент РФ? Запишите число.','in',['6'],0,'Срок полномочий Президента — 6 лет (ст. 81 Конституции РФ).'],
+['soc','Политика','Каков минимальный возраст кандидата в Президенты РФ? Запишите число.','in',['35'],0,'Не моложе 35 лет, постоянно проживающий в России не менее 25 лет.'],
+['soc','Право','С какого возраста по общему правилу наступает полная дееспособность гражданина РФ? Запишите число.','in',['18'],0,'Полная дееспособность — с 18 лет; досрочно возможна с 16 лет.'],
+['soc','Право','Работник систематически опаздывает на работу. Какой вид юридической ответственности к нему применим?','ch',['уголовная','административная','дисциплинарная','гражданско-правовая'],2,'Нарушение трудовой дисциплины влечёт дисциплинарную ответственность: замечание, выговор, увольнение.'],
+['soc','Право','Что из перечисленного является конституционной обязанностью гражданина РФ?','ch',['участвовать в выборах','платить законно установленные налоги','состоять в профсоюзе','получить высшее образование'],1,'Ст. 57 Конституции. Участие в выборах — право, а не обязанность.'],
+['soc','Экономика','Как при прочих равных условиях повышение цены товара влияет на величину спроса на него?','ch',['величина спроса растёт','величина спроса снижается','не изменяется','растёт предложение покупателей'],1,'Закон спроса: чем выше цена, тем меньше величина спроса.'],
+['soc','Экономика','Какой из налогов является прямым?','ch',['НДС','акциз','налог на доходы физических лиц','таможенная пошлина'],2,'Прямые налоги взимаются с доходов и имущества. НДС, акцизы и пошлины — косвенные, они включены в цену.'],
+['soc','Экономика','Выберите верные суждения о рыночной экономике и запишите цифры.\n\n1) Цены формируются на основе спроса и предложения.\n2) Ресурсы распределяются по государственному плану.\n3) Между производителями существует конкуренция.\n4) Частная собственность отсутствует.\n5) Производитель сам решает, что производить.','mu',['135'],0,'Верны 1, 3, 5. Пункты 2 и 4 описывают командную экономику.'],
+['soc','Политика','Выберите признаки, присущие любому государству, и запишите цифры.\n\n1) публичная власть\n2) суверенитет\n3) обязательная многопартийность\n4) монополия на законное принуждение\n5) наличие монарха','mu',['124'],0,'Многопартийность и монарх есть не в каждом государстве. Верно: 1, 2, 4.'],
+['soc','Экономика','Инфляция — это…','ch',['снижение общего уровня цен','устойчивый рост общего уровня цен','рост курса национальной валюты','рост производства'],1,'Инфляция — устойчивый рост общего уровня цен и снижение покупательной способности денег.'],
+['soc','Философия','Что в философии традиционно считают основным критерием истины?','ch',['мнение большинства','практику','авторитет учёного','полезность'],1,'Практика — основной критерий истины в классической философии и диалектическом материализме.'],
+['soc','Политика','Какова форма правления в Великобритании?','ch',['президентская республика','парламентская монархия','абсолютная монархия','парламентская республика'],1,'Великобритания — конституционная (парламентская) монархия.']
+].map((r,i)=>({id:r[0]+i,s:r[0],t:r[1],q:r[2],k:r[3],o:r[4],a:r[5],e:r[6]}));
+
+const KEY='ege-trainer-v1';
+let st={sub:'rus',cur:{},res:{},exam:'2027-06-01',bad:false};
+const load=d=>{if(d&&d.res)st=Object.assign(st,d);};
+try{load(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
+if(window.claude?.hot?.data) load(window.claude.hot.data);
+window.claude?.hot?.snapshot?.(()=>st);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=s=>T.filter(t=>t.s===s);
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
+let pick=null, answered=false, input='';
+
+const norm=v=>String(v).toLowerCase().replace(/ё/g,'е').replace(/,/g,'.').replace(/\s+/g,'');
+function check(t,v){
+  if(t.k==='ch') return v===t.a;
+  if(t.k==='mu') return String(v).replace(/\D/g,'').split('').sort().join('')===t.o[0];
+  const n=norm(v);
+  return t.o.some(a=>{const x=norm(a);return x===n||(!isNaN(parseFloat(x))&&parseFloat(x)===Number(n))});
+}
+function pool(){const l=list(st.sub);return st.bad?l.filter(t=>st.res[t.id]===false):l}
+function current(){
+  const p=pool();if(!p.length) return null;
+  let t=p.find(x=>x.id===st.cur[st.sub]);
+  if(!t){t=p.find(x=>st.res[x.id]===undefined)||p.find(x=>st.res[x.id]===false)||p[0];st.cur[st.sub]=t.id}
+  return t;
+}
+function next(){
+  const p=pool(),t=current();if(!t)return;
+  const i=p.indexOf(t),rest=p.slice(i+1).concat(p.slice(0,i+1));
+  const n=rest.find(x=>st.res[x.id]!==true)||rest[0];
+  if(st.bad&&!p.some(x=>st.res[x.id]===false)){st.cur[st.sub]=null}else st.cur[st.sub]=n.id;
+  answered=false;pick=null;input='';save();render();
+}
+
+function renderTabs(){
+  $('tabs').innerHTML=Object.entries(SUB).map(([k,v])=>{const l=list(k),ok=l.filter(t=>st.res[t.id]===true).length;
+    return `<button role="tab" data-s="${k}" aria-selected="${st.sub===k}">${v.n}<small>${ok}/${l.length}</small></button>`}).join('');
+}
+function renderTask(){
+  const t=current(),box=$('task');
+  if(!t){box.innerHTML=`<p class="empty">Ошибок нет — молодец!</p><p>Все задания, решённые неверно, уже исправлены. Вернись ко всем заданиям или выбери другой предмет.</p><button class="btn main" id="toAll">Ко всем заданиям</button>`;return}
+  const l=list(t.s),n=l.indexOf(t)+1,prev=st.res[t.id];
+  let body='';
+  if(t.k==='ch') body=`<div class="opts">${t.o.map((o,i)=>{let c='';if(answered){if(i===t.a)c='right';else if(i===pick)c='wrong'}
+    return `<button class="opt ${c}" data-i="${i}" aria-pressed="${pick===i}" ${answered?'disabled':''}><span>${i+1})</span>${esc(o)}</button>`}).join('')}</div>`;
+  else body=`<label for="ans" class="hint">Ответ ${t.k==='mu'?'(цифры без пробелов и запятых)':t.s==='math'?'(число; дробь — через запятую)':'(слово или число)'}:</label>
+    <input id="ans" class="cells" maxlength="17" autocomplete="off" spellcheck="false" value="${esc(input)}" ${answered?'readonly':''}>
+    <p class="hint">Как в бланке ЕГЭ: одна клетка — один символ.</p>`;
+  const ok=answered&&check(t,t.k==='ch'?pick:input);
+  const right=t.k==='ch'?(t.a+1)+') '+t.o[t.a]:t.o[0].replace('.',',');
+  box.innerHTML=`<div class="meta"><span class="num">№ ${n}</span><span>${esc(t.t)}</span>${prev===true?'<span style="color:var(--ok)">решено верно</span>':prev===false?'<span style="color:var(--red)">была ошибка</span>':''}</div>
+  <p class="q">${esc(t.q)}</p>${body}
+  <div class="row">${answered?`<button class="btn main" id="next">Следующее задание →</button><button class="btn" id="again">Решить заново</button>`
+    :`<button class="btn main" id="go">Проверить</button><button class="btn" id="skip">Пропустить</button>`}</div>
+  ${answered?`<div class="verdict"><p class="mark ${ok?'ok':'bad'}">${ok?'Верно! 5':'Ошибка. Ответ: '+esc(right)}</p><p class="exp">${esc(t.e)}</p></div>`:''}`;
+  if(!answered){const a=$('ans');if(a&&document.activeElement!==a&&matchMedia('(hover:hover)').matches)a.focus()}
+}
+function renderSide(){
+  const l=list(st.sub),t=current();
+  $('sheet').innerHTML=l.map((x,i)=>{const r=st.res[x.id];return `<button data-id="${x.id}" class="${r===true?'ok':r===false?'bad':''} ${t&&t.id===x.id?'cur':''}" title="${esc(x.t)}" aria-label="Задание ${i+1}: ${esc(x.t)}">${i+1}</button>`}).join('');
+  const ok=l.filter(x=>st.res[x.id]===true).length,bad=l.filter(x=>st.res[x.id]===false).length,no=l.length-ok-bad;
+  $('bar').innerHTML=`<i style="width:${ok/l.length*100}%;background:var(--ok)"></i><i style="width:${bad/l.length*100}%;background:var(--red)"></i>`;
+  $('legend').innerHTML=`<span>верно <b>${ok}</b></span><span>ошибки <b>${bad}</b></span><span>не решено <b>${no}</b></span>`;
+  $('mAll').setAttribute('aria-pressed',!st.bad);$('mBad').setAttribute('aria-pressed',st.bad);
+  $('mBad').textContent=`Только ошибки (${bad})`;
+  $('rules').innerHTML=SUB[st.sub].rules.map(r=>`<div><h3>${esc(r[0])}</h3><p>${esc(r[1])}</p></div>`).join('');
+  $('cheat').querySelector('summary').textContent='Шпаргалка: '+SUB[st.sub].n.toLowerCase();
+}
+function renderDays(){
+  $('exam').value=st.exam||'';
+  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(st.exam||'');
+  if(!m){$('days').textContent='—';$('daysw').textContent='укажи дату';return}
+  const now=new Date(),a=new Date(now.getFullYear(),now.getMonth(),now.getDate()),b=new Date(+m[1],m[2]-1,+m[3]);
+  const d=Math.round((b-a)/864e5);
+  $('days').textContent=Math.max(d,0);
+  $('daysw').textContent=d<0?'экзамен прошёл':plural(Math.max(d,0),'день','дня','дней')+' до экзамена';
+}
+function render(){renderTabs();renderTask();renderSide();renderDays()}
+
+function submit(){
+  const t=current();if(!t||answered)return;
+  if(t.k==='ch'){if(pick===null)return}else{input=$('ans').value.trim();if(!input){$('ans').focus();return}}
+  answered=true;st.res[t.id]=check(t,t.k==='ch'?pick:input);save();render();
+  $('next')?.focus();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){st.sub=b.dataset.s;answered=false;pick=null;input='';save();render();return}
+  if(b.dataset.id){st.bad=false;st.cur[st.sub]=b.dataset.id;answered=false;pick=null;input='';save();render();return}
+  if(b.dataset.i!==undefined){pick=+b.dataset.i;renderTask();return}
+  const id=b.id;
+  if(id==='go')submit();
+  else if(id==='skip'||id==='next')next();
+  else if(id==='again'){answered=false;pick=null;input='';render()}
+  else if(id==='mAll'||id==='toAll'){st.bad=false;save();render()}
+  else if(id==='mBad'){st.bad=true;st.cur[st.sub]=null;answered=false;save();render()}
+  else if(id==='reset'){
+    if(b.dataset.sure){list(st.sub).forEach(t=>delete st.res[t.id]);st.cur[st.sub]=null;st.bad=false;answered=false;save();render()}
+    else{b.dataset.sure=1;b.textContent='Точно сбросить?';b.style.color='var(--red)';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Сбросить';b.style.color=''}},3000)}
+  }
+});
+document.addEventListener('input',e=>{if(e.target.id==='ans')input=e.target.value});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='ans'){e.preventDefault();answered?next():submit()}
+});
+$('exam').addEventListener('change',e=>{st.exam=e.target.value;save();renderDays()});
+render();
+}
+</script>
+</body>
+</html>
