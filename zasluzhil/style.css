@@ -420,3 +420,25 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .hp .hb i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--sea) 55%, var(--card-solid)); }
 .hp .hb.pk i { background: var(--sea); }
 .hp .hb small { position: absolute; bottom: 2px; left: 0; font-size: 10px; color: var(--muted); font-weight: 600; }
+
+/* Сон */
+.slp { margin-top: 12px; border-radius: 22px; padding: 14px 16px; background: linear-gradient(160deg, color-mix(in srgb, #4b5bd6 16%, var(--card)), var(--card)); border: 1px solid var(--line-2); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.slp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.slp-h .eyebrow { color: var(--sky); }
+.slp-h .aside { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.slp-main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.slp-main b { font: 400 40px/1.05 var(--display); }
+.slp-main span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.slp-goal { margin: 8px 0 6px; flex: none; }
+.slp-goal i { background: linear-gradient(90deg, #6c7cf0, var(--sky)); }
+.slp-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+.slp-now small { font-size: 12.5px; color: var(--muted); }
+.slp-now b { display: block; font: 400 40px/1.1 var(--display); margin-bottom: 10px; }
+.slp-bars { position: relative; display: flex; gap: 6px; height: 96px; margin-top: 14px; padding-top: 6px; }
+.slp-bars.dense { gap: 2px; }
+.slp-bars .goal { position: absolute; left: 0; right: 0; border-top: 1.5px dashed color-mix(in srgb, var(--sky) 70%, transparent); pointer-events: none; z-index: 1; }
+.slp-bars .goal em { position: absolute; right: 0; top: -15px; font: 600 10px var(--body); font-style: normal; color: var(--sky); }
+.sb2 { position: relative; flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 0 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.sb2 i { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #8c97f5, #4b5bd6); }
+.sb2.low i { background: linear-gradient(180deg, #8c97f5, #4b5bd6); opacity: .55; }
+.sb2 small { position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; }
