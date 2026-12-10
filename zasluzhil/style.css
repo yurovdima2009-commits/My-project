@@ -442,3 +442,15 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .sb2 i { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #8c97f5, #4b5bd6); }
 .sb2.low i { background: linear-gradient(180deg, #8c97f5, #4b5bd6); opacity: .55; }
 .sb2 small { position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.slp-sub b { color: var(--text); font-weight: 600; }
+.gantt { margin-top: 14px; display: flex; flex-direction: column; gap: 5px; }
+.gr { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; width: 100%; text-align: left; }
+.gr .gl { flex: none; width: 40px; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.gr .gt { position: relative; flex: 1; height: 14px; border-radius: 7px; background: var(--line-2); }
+.gr .gt i { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: linear-gradient(90deg, #4b5bd6, #8c97f5); }
+.gr .gt i.low { background: linear-gradient(90deg, #4b5bd6, #8c97f5); opacity: .5; }
+.gr .gd { flex: none; width: 46px; text-align: right; font-size: 12px; font-weight: 600; }
+.gr.empty .gd { color: var(--faint); }
+.gr.axis .gt { background: transparent; height: 16px; }
+.gr.axis small { position: absolute; top: 2px; transform: translateX(-50%); font-size: 10px; color: var(--muted); font-weight: 600; }
+.gr.axis b { display: none; }
