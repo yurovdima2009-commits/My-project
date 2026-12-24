@@ -78,7 +78,7 @@ const fresh = () => ({
 });
 let S;
 try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || (window.ZS_PRESET ? JSON.stringify(window.ZS_PRESET) : '{}'))); } catch (e) { S = fresh(); }
-S.settings = Object.assign(fresh().settings, S.settings); S.sleep ||= {}; Object.keys(S.sleep).forEach(k => { const r = S.sleep[k]; const m = r && r.bed && r.wake ? (toMin(r.wake) - toMin(r.bed) + 1440) % 1440 : 0; if (m < 15) delete S.sleep[k]; }); if ((S.settings.sleepGoal || 8) < 8) S.settings.sleepGoal = 8; S.ui = Object.assign(fresh().ui, S.ui);
+S.settings = Object.assign(fresh().settings, S.settings); S.sleep ||= {}; Object.keys(S.sleep).forEach(k => { const r = S.sleep[k]; const m = r && r.bed && r.wake ? (toMin(r.wake) - toMin(r.bed) + 1440) % 1440 : 0; if (m < 15) { if (r?.naps?.length) { delete r.bed; delete r.wake; } else delete S.sleep[k]; } }); if ((S.settings.sleepGoal || 8) < 8) S.settings.sleepGoal = 8; S.ui = Object.assign(fresh().ui, S.ui);
 // Перенос со старой версии: цели → мечты, время → начало
 if (Array.isArray(S.goals)) { S.goals.forEach(g => S.dreams.push({ ...g, photos: [], cover: null, price: '', main: false })); delete S.goals; }
 S.tasks.forEach(t => { if (t.time && !t.start) t.start = t.time; if (!t.dur) t.dur = 30; if (t.goalId && !t.dreamId) t.dreamId = t.goalId; if (t.stepRef?.goalId) t.stepRef.dreamId = t.stepRef.goalId; });
@@ -403,58 +403,73 @@ function vWord() {
 // ============ Сон ============
 // Ночь записывается на день, в который ты проснулся: S.sleep['2026-12-09'] = { bed: '23:40', wake: '07:20' }
 // Меньше 15 минут — это не сон, а случайное нажатие: такие записи не считаются
-const sleepMin = r => { if (!r || !r.bed || !r.wake) return 0; const m = (toMin(r.wake) - toMin(r.bed) + 1440) % 1440; return m >= 15 ? m : 0; };
+const spanMin = r => { if (!r || !r.bed || !r.wake) return 0; const m = (toMin(r.wake) - toMin(r.bed) + 1440) % 1440; return m >= 15 ? m : 0; };
+// Дневной и любой другой сон сверх ночи: S.sleep[день].naps = [{ bed, wake }] — прибавляется к ночи
+const napMin = r => (r?.naps || []).reduce((a, n) => a + spanMin(n), 0);
+const sleepMin = r => spanMin(r) + napMin(r);
+const sleepOverlap = (a, b) => { const A = spanMin(a), B = spanMin(b); if (!A || !B) return false; const x = toMin(a.bed), y = toMin(b.bed); return (y - x + 1440) % 1440 < A || (x - y + 1440) % 1440 < B; };
+const isDayNap = r => { const b = toMin(r.bed); return b >= 10 * 60 && b < 20 * 60; };
+const sleepTxt = r => [spanMin(r) ? `${r.bed}–${r.wake}` : '', ...(r?.naps || []).map(n => `ещё ${n.bed}–${n.wake}`)].filter(Boolean).join(', ');
+const napSort = r => r.naps.sort((a, b) => (toMin(a.bed) - 240 + 1440) % 1440 - (toMin(b.bed) - 240 + 1440) % 1440);
+// Проснулся: первая ночь записывается как ночь, всё остальное — плюсом к ней
+function addSleep(k, x) {
+  const r = S.sleep[k] ||= {}; const naps = (r.naps || []).filter(n => !sleepOverlap(n, x));
+  if (isDayNap(x) || (spanMin(r) && !sleepOverlap(r, x))) { r.naps = [...naps, x]; napSort(r); return true; }
+  S.sleep[k] = { bed: x.bed, wake: x.wake, ...(naps.length ? { naps } : {}) }; return false;
+}
 const sleepGoal = () => Math.max(8, S.settings.sleepGoal || 8) * 60;
-function sleepNights(from, to) { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) out.push({ k, r: S.sleep[k], min: sleepMin(S.sleep[k]) }); return out; }
-function sleepAvg(list) { const has = list.filter(n => n.min); return has.length ? Math.round(has.reduce((a, n) => a + n.min, 0) / has.length) : 0; }
+function sleepNights(from, to) { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) out.push({ k, r: S.sleep[k], min: sleepMin(S.sleep[k]), night: spanMin(S.sleep[k]) }); return out; }
+function sleepAvg(list) { const has = list.filter(n => n.night); return has.length ? Math.round(has.reduce((a, n) => a + n.min, 0) / has.length) : 0; }
 // Столбики по ночам с линией цели
 function sleepBars(list, dense) {
   const goal = sleepGoal(); const max = Math.max(goal + 60, ...list.map(n => n.min)); const gy = 100 - goal / max * 100;
-  return `<div class="slp-bars ${dense ? 'dense' : ''}"><span class="goal" style="top:calc(6px + (100% - 24px) * ${(gy / 100).toFixed(3)})"><em>${durShort(goal)}</em></span>${list.map((n, i) => `<button class="sb2 ${n.min && n.min < goal ? 'low' : ''}" data-act="sumBar" data-t="${esc(`Ночь на ${fmtShort(n.k)}: ${n.min ? `${durTxt(n.min)} (${n.r.bed}–${n.r.wake})` : 'не записано'}`)}">
+  return `<div class="slp-bars ${dense ? 'dense' : ''}"><span class="goal" style="top:calc(6px + (100% - 24px) * ${(gy / 100).toFixed(3)})"><em>${durShort(goal)}</em></span>${list.map((n, i) => `<button class="sb2 ${n.min && n.min < goal ? 'low' : ''}" data-act="sumBar" data-t="${esc(`Ночь на ${fmtShort(n.k)}: ${n.min ? `${durTxt(n.min)} (${sleepTxt(n.r)})` : 'не записано'}`)}">
     <i style="height:${n.min ? Math.max(4, n.min / max * 100) : 0}%"></i><small>${!dense || i % 5 === 0 || i === list.length - 1 ? (dense ? dparse(n.k).getDate() : WD[dparse(n.k).getDay()]) : ''}</small></button>`).join('')}</div>`;
 }
 // Во сколько лёг и встал: каждая ночь — полоска на шкале от вечера до утра
 const relMin = t => { const m = toMin(t); return m < 12 * 60 ? m + 1440 : m; };
 function sleepTimes(list) {
-  const has = list.filter(n => n.min); if (!has.length) return null;
+  const has = list.filter(n => n.night); if (!has.length) return null;
   const bed = Math.round(has.reduce((a, n) => a + relMin(n.r.bed), 0) / has.length);
-  const wake = Math.round(has.reduce((a, n) => a + relMin(n.r.bed) + n.min, 0) / has.length);
+  const wake = Math.round(has.reduce((a, n) => a + relMin(n.r.bed) + n.night, 0) / has.length);
   return { bed: fromMin(bed % 1440), wake: fromMin(wake % 1440) };
 }
 function sleepGantt(list) {
-  const has = list.filter(n => n.min); if (!has.length) return '';
-  let A = Math.min(22 * 60, ...has.map(n => relMin(n.r.bed))), B = Math.max(32 * 60, ...has.map(n => relMin(n.r.bed) + n.min));
+  const has = list.filter(n => n.night); if (!has.length) return '';
+  let A = Math.min(22 * 60, ...has.map(n => relMin(n.r.bed))), B = Math.max(32 * 60, ...has.map(n => relMin(n.r.bed) + n.night));
   A = Math.floor(A / 120) * 120; B = Math.ceil(B / 120) * 120; const W = B - A; const x = m => (m - A) / W * 100;
   const goal = sleepGoal(); const ticks = []; for (let m = A; m <= B; m += 120) ticks.push(m);
   return `<div class="gantt">${list.map(n => { const lbl = `${WD[dparse(n.k).getDay()]} ${dparse(n.k).getDate()}`;
-      if (!n.min) return `<div class="gr empty"><span class="gl">${lbl}</span><div class="gt"></div><span class="gd">—</span></div>`;
-      const b = relMin(n.r.bed); return `<button class="gr" data-act="sumBar" data-t="${esc(`Ночь на ${fmtShort(n.k)}: ${n.r.bed}–${n.r.wake} · ${durTxt(n.min)}`)}"><span class="gl">${lbl}</span>
-        <div class="gt"><i class="${n.min < goal ? 'low' : ''}" style="left:${x(b)}%;width:${x(b + n.min) - x(b)}%"></i></div><span class="gd num">${durShort(n.min)}</span></button>`; }).join('')}
+      if (!n.night) return `<div class="gr empty"><span class="gl">${lbl}</span><div class="gt"></div><span class="gd">${n.min ? durShort(n.min) : '—'}</span></div>`;
+      const b = relMin(n.r.bed); return `<button class="gr" data-act="sumBar" data-t="${esc(`Ночь на ${fmtShort(n.k)}: ${sleepTxt(n.r)} · ${durTxt(n.min)}`)}"><span class="gl">${lbl}</span>
+        <div class="gt"><i class="${n.min < goal ? 'low' : ''}" style="left:${x(b)}%;width:${x(b + n.night) - x(b)}%"></i></div><span class="gd num">${durShort(n.min)}</span></button>`; }).join('')}
     <div class="gr axis"><span class="gl"></span><div class="gt">${ticks.map(m => `<small style="left:${x(m)}%">${pad(Math.floor(m / 60) % 24)}</small>`).join('')}${ticks.map(m => `<b style="left:${x(m)}%"></b>`).join('')}</div><span class="gd"></span></div></div>`;
 }
 function sleepCard(k) {
   const r = S.sleep[k]; const min = sleepMin(r); const goal = sleepGoal(); const week = sleepNights(addDays(k, -6), k); const avg = sleepAvg(week);
-  const asleep = S.sleepNow;
+  const asleep = S.sleepNow; const night = spanMin(r);
+  const naps = r?.naps?.length ? `<div class="naps">${r.naps.map((n, i) => `<button class="nap" data-act="napEdit" data-v="${k}" data-i="${i}">☀️ ${n.bed}–${n.wake} <b class="num">+${durTxt(spanMin(n))}</b></button>`).join('')}</div>` : '';
+  const napBtn = `<button class="btn sm" data-act="napEdit" data-v="${k}">+ Дневной сон</button>`;
   let main;
   if (asleep) {
     const m = Math.max(0, Math.round((Date.now() - asleep) / 6e4)); const t = new Date(asleep);
     main = `<div class="slp-now"><small>Спишь с ${pad(t.getHours())}:${pad(t.getMinutes())}</small><b class="num">${durTxt(m)}</b></div>
       <div class="row"><button class="btn gold" data-act="wakeUp">☀️ Проснулся</button><button class="btn sm line" data-act="sleepCancel">Отмена</button></div>`;
   } else if (min) {
-    main = `<div class="slp-main"><b class="num">${durTxt(min)}</b><span>${r.bed} → ${r.wake}</span></div>
+    main = `<div class="slp-main"><b class="num">${durTxt(min)}</b><span>${night ? `${naps ? `ночь ${durShort(night)} · ` : ''}${r.bed} → ${r.wake}` : 'ночь не записана'}</span></div>${naps}
       <div class="bar2 slp-goal"><i style="width:${Math.min(100, min / goal * 100)}%"></i></div>
       <div class="slp-sub">${min >= goal ? `Выспался — норма ${durShort(goal)} выполнена` : `До нормы ${durShort(goal)} не хватило ${durTxt(goal - min)}`}</div>
-      <div class="row"><button class="btn sm" data-act="goSleep">🌙 Иду спать</button><button class="btn sm line" data-act="sleepEdit" data-v="${k}">Изменить</button></div>`;
+      <div class="row"><button class="btn sm" data-act="goSleep">🌙 Иду спать</button>${napBtn}<button class="btn sm line" data-act="sleepEdit" data-v="${k}">${night ? 'Изменить ночь' : 'Вписать ночь'}</button></div>`;
   } else {
     main = `<div class="slp-sub" style="margin:2px 0 10px">Как спал этой ночью?</div>
-      <div class="row"><button class="btn sm gold" data-act="sleepEdit" data-v="${k}">Вписать сон</button><button class="btn sm" data-act="goSleep">🌙 Иду спать</button></div>`;
+      <div class="row"><button class="btn sm gold" data-act="sleepEdit" data-v="${k}">Вписать сон</button><button class="btn sm" data-act="goSleep">🌙 Иду спать</button>${napBtn}</div>`;
   }
   return `<section class="slp"><div class="slp-h"><span class="eyebrow">Сон</span>${avg ? `<span class="aside">в среднем ${durShort(avg)} за неделю</span>` : ''}</div>${main}
     ${(() => { const tm = sleepTimes(week); return tm ? `${sleepGantt(week)}<div class="slp-sub" style="margin:10px 0 0">Ложишься в среднем в <b class="num">${tm.bed}</b>, встаёшь в <b class="num">${tm.wake}</b></div>` : ''; })()}</section>`;
 }
 function sleepSummary(s) {
-  if (s.per === 'day') { const r = S.sleep[s.from]; const m = sleepMin(r); return m ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Сон</h2><span class="aside">${m >= sleepGoal() ? 'цель выполнена' : 'меньше цели'}</span></div><div class="dl"><div class="dl-r"><i style="background:var(--sky)"></i><span class="dl-w num">${r.bed}–${r.wake}</span><b>Ночь перед этим днём</b><span class="num">${durTxt(m)}</span></div></div></div>` : ''; }
-  const list = sleepNights(s.from, s.end); const has = list.filter(n => n.min); if (!has.length) return '';
+  if (s.per === 'day') { const r = S.sleep[s.from]; const m = sleepMin(r); return m ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Сон</h2><span class="aside">${m >= sleepGoal() ? 'цель выполнена' : 'меньше цели'}</span></div><div class="dl">${[...(spanMin(r) ? [[r, 'Ночь перед этим днём']] : []), ...(r.naps || []).map(n => [n, 'Ещё сон'])].map(([n, t]) => `<div class="dl-r"><i style="background:var(--sky)"></i><span class="dl-w num">${n.bed}–${n.wake}</span><b>${t}</b><span class="num">${durTxt(spanMin(n))}</span></div>`).join('')}${r.naps?.length ? `<div class="dl-r"><i></i><span class="dl-w"></span><b>Всего сна</b><span class="num">${durTxt(m)}</span></div>` : ''}</div></div>` : ''; }
+  const list = sleepNights(s.from, s.end); const has = list.filter(n => n.night); if (!has.length) return '';
   const avg = sleepAvg(list); const goal = sleepGoal(); const ok = has.filter(n => n.min >= goal).length;
   const debt = has.reduce((a, n) => a + Math.max(0, goal - n.min), 0);
   const best = has.reduce((a, n) => n.min > a.min ? n : a); const worst = has.reduce((a, n) => n.min < a.min ? n : a);
@@ -806,7 +821,15 @@ function renderSheet(keep) {
       <div class="field"><span>Ночь на</span><div class="opts">${nights.map(n => opt('k', n, n === today() ? 'Сегодня' : n === addDays(today(), -1) ? 'Вчера' : esc(fmtShort(n)), d.k === n)).join('')}</div></div>
       <div class="grid2"><label class="field"><span>Лёг</span><input class="inp" type="time" id="fBed" value="${esc(d._fBed ?? r.bed ?? '23:00')}"></label>
       <label class="field"><span>Проснулся</span><input class="inp" type="time" id="fWake" value="${esc(d._fWake ?? r.wake ?? '07:00')}"></label></div>
-      ${sheetBtns(!!S.sleep[d.k])}`;
+      ${sheetBtns(!!spanMin(S.sleep[d.k]))}`;
+  } else if (sheet.type === 'nap') {
+    const n = d.i !== undefined ? S.sleep[d.k]?.naps?.[d.i] : null; const days = [d.k, today(), addDays(today(), -1)].filter((x, i, a) => a.indexOf(x) === i);
+    html = `<h3>${n ? 'Изменить дневной сон' : 'Дневной сон'}</h3>
+      ${n ? '' : `<div class="field"><span>День</span><div class="opts">${days.map(x => opt('k', x, x === today() ? 'Сегодня' : x === addDays(today(), -1) ? 'Вчера' : esc(fmtShort(x)), d.k === x)).join('')}</div></div>`}
+      <div class="grid2"><label class="field"><span>Уснул</span><input class="inp" type="time" id="fBed" value="${esc(d._fBed ?? n?.bed ?? '14:00')}"></label>
+      <label class="field"><span>Проснулся</span><input class="inp" type="time" id="fWake" value="${esc(d._fWake ?? n?.wake ?? '15:00')}"></label></div>
+      <div class="slp-sub">Прибавится к тому, что ты уже спал за этот день.</div>
+      ${sheetBtns(!!n)}`;
   } else if (sheet.type === 'dreamEdit') {
     d.horizon ||= 'year';
     html = `<h3>${d.id ? 'Изменить мечту' : 'Новая мечта'}</h3>
@@ -886,7 +909,15 @@ function sheetSave() {
   } else if (t === 'sleep') {
     if (!d._fBed || !d._fWake) return toast('Впиши, во сколько лёг и проснулся', true);
     if (!sleepMin({ bed: d._fBed, wake: d._fWake })) return toast('Сон должен быть дольше 15 минут', true);
-    S.sleep[d.k] = { bed: d._fBed, wake: d._fWake }; toast(`Сон: ${durTxt(sleepMin(S.sleep[d.k]))}`);
+    const x = { bed: d._fBed, wake: d._fWake }, naps = S.sleep[d.k]?.naps;
+    if (naps?.some(n => sleepOverlap(n, x))) return toast('Это время пересекается с дневным сном', true);
+    S.sleep[d.k] = { ...x, ...(naps?.length ? { naps } : {}) }; toast(`Сон: ${durTxt(sleepMin(S.sleep[d.k]))}`);
+  } else if (t === 'nap') {
+    if (!d._fBed || !d._fWake) return toast('Впиши, во сколько уснул и проснулся', true);
+    const x = { bed: d._fBed, wake: d._fWake }; if (!spanMin(x)) return toast('Сон должен быть дольше 15 минут', true);
+    const old = S.sleep[d.k] || {}; const others = (old.naps || []).filter((n, i) => i !== d.i);
+    if ([old, ...others].some(n => sleepOverlap(n, x))) return toast('Это время сна уже записано', true);
+    const rec = S.sleep[d.k] = { ...old, naps: [...others, x] }; napSort(rec); toast(`Плюс ${durTxt(spanMin(x))}. Всего сна: ${durTxt(sleepMin(rec))}`);
   } else if (t === 'dreamEdit') {
     const title = (d._fTitle || '').trim(); if (!title) return toast('Напиши мечту', true);
     const g = d.id ? S.dreams.find(x => x.id === d.id) : { id: uid(), created: Date.now(), steps: [], photos: [], cover: null, main: !S.dreams.some(x => x.main && !x.doneAt) };
@@ -910,7 +941,8 @@ function sheetDelete() {
   else if (t === 'task') S.tasks = S.tasks.filter(x => x.id !== d.id);
   else if (t === 'dreamEdit') { const g = S.dreams.find(x => x.id === d.id); g?.photos.forEach(p => Photos.del(p)); S.dreams = S.dreams.filter(x => x.id !== d.id); }
   else if (t === 'promise') S.promises = S.promises.filter(x => x.id !== d.id);
-  else if (t === 'sleep') delete S.sleep[d.k];
+  else if (t === 'sleep') { const naps = S.sleep[d.k]?.naps; if (naps?.length) S.sleep[d.k] = { naps }; else delete S.sleep[d.k]; }
+  else if (t === 'nap') { const rec = S.sleep[d.k]; rec.naps.splice(d.i, 1); if (!rec.naps.length) { delete rec.naps; if (!spanMin(rec)) delete S.sleep[d.k]; } }
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
@@ -967,8 +999,10 @@ document.addEventListener('click', e => {
     case 'sumLog': { const b = { per: sheet.data.per, k: sheet.data.k }; openSheet('task', { log: true, when: 'date', date: sheet.data.k, back: b, dur: 60, key: false }); break; }
     case 'goSleep': S.sleepNow = Date.now(); save(); render(); toast('Спокойной ночи. Утром нажми «Проснулся»'); break;
     case 'sleepCancel': S.sleepNow = null; save(); render(); break;
-    case 'wakeUp': { if (Date.now() - S.sleepNow < 15 * 6e4) { S.sleepNow = null; save(); render(); toast('Меньше 15 минут — сон не записан'); break; } const b = new Date(S.sleepNow), w = new Date(); const k = today(); const tm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      S.sleep[k] = { bed: tm(b), wake: tm(w) }; S.sleepNow = null; save(); render(); toast(`Доброе утро. Сон: ${durTxt(sleepMin(S.sleep[k]))}`); break; }
+    case 'wakeUp': { if (Date.now() - S.sleepNow < 15 * 6e4) { S.sleepNow = null; save(); render(); toast('Меньше 15 минут — сон не записан'); break; } const b = new Date(S.sleepNow), w = new Date(); const tm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`; const x = { bed: tm(b), wake: tm(w) };
+      const k = isDayNap(x) ? today() : dkey(w); // ночь — на день, в который проснулся, даже если встал до 04:00
+      const plus = addSleep(k, x); S.sleepNow = null; save(); render(); toast(plus ? `Плюс ${durTxt(spanMin(x))}. Всего сна: ${durTxt(sleepMin(S.sleep[k]))}` : `Доброе утро. Сон: ${durTxt(sleepMin(S.sleep[k]))}`); break; }
+    case 'napEdit': openSheet('nap', { k: v || today(), ...(a.dataset.i !== undefined ? { i: +a.dataset.i } : {}) }); break;
     case 'sleepEdit': openSheet('sleep', { k: v || today() }); break;
     case 'skyDay': case 'ach': toast(a.dataset.t, false, 3200); break;
     case 'postcard': showPostcard(id); break;

@@ -439,6 +439,10 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .slp-goal { margin: 8px 0 6px; flex: none; }
 .slp-goal i { background: linear-gradient(90deg, #6c7cf0, var(--sky)); }
 .slp-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+.slp .row { flex-wrap: wrap; }
+.naps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.nap { border: 1px solid var(--line); background: var(--card-solid); border-radius: 12px; padding: 7px 11px; font-size: 13px; color: var(--muted); }
+.nap b { color: var(--text); font-weight: 600; }
 .slp-now small { font-size: 12.5px; color: var(--muted); }
 .slp-now b { display: block; font: 400 40px/1.1 var(--display); margin-bottom: 10px; }
 .slp-bars { position: relative; display: flex; gap: 6px; height: 96px; margin-top: 14px; padding-top: 6px; }
