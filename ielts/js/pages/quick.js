@@ -6,7 +6,7 @@ import { essayPrompts } from '../data/prompts.js';
 import { state, save, logMinutes, today } from '../store.js';
 import { esc, $, $$, fmtTime, speak, pick, shuffle, toast, wordCount } from '../util.js';
 import { createRecorder, loadDictation } from './speaking.js';
-import { checkContent, contentPrompt, hasKey } from '../ai.js';
+import { reviewHTML, sentencesOf } from '../review.js';
 import { icons } from '../icons.js';
 
 const CARDS = [...part2Cards, ...moreCards].filter(c => modelAnswers[c.id]);
@@ -53,20 +53,32 @@ const RX = {
   past: /\b(was|were|had|went|did|got|took|told|made|met|found|came|began|started|learned|learnt|decided|helped|bought|saw|used|\w{3,}ed)\b/i,
   order: /\b(first|at first|then|after that|later|in the end|finally|eventually|when|while|before|as soon as|now|every|usually|since|until)\b/i,
 };
-const SLIPS = [
-  [/\bi am agree\b|\bi'm agree\b/i, 'I am agree → I agree'], [/\bdepends? (of|from)\b/i, 'depends of → depends on'], [/\bpeoples\b/i, 'peoples → people'],
-  [/\b(informations|advices|knowledges|equipments|homeworks)\b/i, 'information, advice, knowledge, equipment, homework have no plural'], [/\bmore (better|easier|cheaper|faster)\b/i, 'more better → better'],
-  [/\b(people|they|we|you) (is|was|has|does)\b/i, 'people is → people are'], [/\b(he|she) (don't|have|go|like|want)\b/i, 'he don\'t → he doesn\'t; he like → he likes'], [/\bdiscuss about\b/i, 'discuss about → discuss'],
-  [/\bexplain me\b/i, 'explain me → explain to me'], [/\bi very like\b/i, 'I very like → I really like'], [/\bfor to\b/i, 'for to → to'], [/\bin internet\b|\bin the internet\b/i, 'in the internet → on the internet'],
-];
 // One word from the question itself is enough; otherwise two words from the ideas and the sample.
 const onTopic = (text, ref, question = '') => { const a = [...stems(text)], b = stems(ref), q = stems(question); return a.some(x => q.has(x)) || a.filter(x => b.has(x)).length >= 2; };
 const latin = t => !/[а-яё]/i.test(t);
 const C = (ok, name, fix) => ({ ok: !!ok, name, fix });
 
+// Does the beginning answer this type of question? Looks at the first 30 words, because speech has no full stops.
+const DIRECT = {
+  'Yes or no?': /\b(yes|yeah|no|nope|not|never|definitely|absolutely|sure|of course|quite a lot|to some extent|i (do|don't|did|didn't|love|like|enjoy|hate|am|used to|can't)|i'd say|i would say|i think|people)\b/i,
+  'Which is better?': /\b(prefer|better|rather|depends?|both|choose|for me|i'd (go|say)|i would (go|say)|i think)\b/i,
+  'Should they?': /\b(yes|no|not|should|shouldn't|definitely|absolutely|i (believe|think|agree|doubt)|of course)\b/i,
+  'Why?': /\b(because|reason|since|to \w+|want|partly|mainly|mostly)\b/i,
+  'Has it changed?': /\b(chang\w+|now|nowadays|these days|in the past|used to|more|less|fewer|before|today)\b/i,
+  'What will happen?': /\b(will|won't|going to|likely|probably|doubt|might|may|i think|yes|no)\b/i,
+  'How often?': /\b(always|usually|often|sometimes|rarely|never|hardly|every|once|twice|times|all the time|hours?|constantly|a lot)\b/i,
+  'What are the effects?': /\b(effects?|sides?|positive|negative|more|less|jobs?|prices?|money|problems?|benefits?|creates?|leads?|causes?)\b/i,
+};
+function isDirect(t, item) {
+  const start = t.split(/\s+/).slice(0, 30).join(' '), re = DIRECT[frameFor(item.q).name];
+  return re ? re.test(start) : onTopic(start, [item.model, ...item.ideas].join(' '), item.q);
+}
+const copied = (t, q) => { const s = stems(sentencesOf(t)[0] || ''), a = stems(q); return wordCount(t) < 15 && s.size > 0 && [...s].every(x => a.has(x)); };
+
 function checkAnswer(t, item) {
   const n = wordCount(t), min = item.p === 1 ? 25 : 45;
   return [
+    C(isDirect(t, item) && !copied(t, item.q), 'A direct answer at the start', `Answer first, explain later: “${frameFor(item.q).steps[0][1]}”`),
     C(onTopic(t, [item.q, item.model, ...item.ideas].join(' '), item.q), 'Topic words', `Use words from the topic. The question was: “${item.q}”`),
     C(RX.reason.test(t), 'A reason', 'Say why: “…because…” or “The main reason is that…”'),
     C(RX.example.test(t), 'An example or a detail', 'Add one real moment: “Last week, for example, …” or “A friend of mine…”'),
@@ -101,38 +113,8 @@ const wrap = (title, inner) => `<div class="lesson">${crumbs(title)}<div class="
 const stepsHTML = f => `<ol class="q-steps">${f.steps.map(([n, en]) => `<li><b>${esc(n)}</b><span class="en">${esc(en)}</span></li>`).join('')}</ol>`;
 const ideasHTML = list => list.map(([role, idea, dev]) => `<div class="q-idea"><span class="tag">${esc(role)}</span><div><b class="en">${esc(idea)}</b><div class="en muted">${esc(dev)}</div></div></div>`).join('');
 const promptHTML = p => `<div class="example"><span class="ex-title">${esc(p.kind)} · ${esc(p.topic)}</span>${p.prompt.split('\n\n').slice(0, 2).map(esc).join('<br><b>')}</b></div>`;
-const checksHTML = (checks, text) => {
-  const slips = SLIPS.filter(([re]) => re.test(text)).map(([, m]) => m);
-  return `${checks.map(c => `<div class="pen-line ${c.ok ? 'good' : 'mid'}"><span class="pen-mark">${c.ok ? '✓' : '?'}</span><div><b>${esc(c.name)}</b>${c.ok || /^Length/.test(c.name) ? '' : ' <span class="muted">not found</span>'}${c.ok ? '' : `<div class="en">${esc(c.fix)}</div>`}</div></div>`).join('')}
-    ${slips.map(m => `<div class="pen-line mid"><span class="pen-mark">!</span><div><b>Check this grammar</b><div class="en">${esc(m)}</div></div></div>`).join('')}`;
-};
-
-// Claude reads the meaning. With a key it answers here, without a key the request can be copied into a chat.
-function wireAI(box, get) {
-  box.innerHTML = `<h3>Does it make sense?</h3><p class="muted">The check above looks for topic words, reasons and examples. It can miss things, and it cannot understand your meaning. Claude can: it will say if you answered the question and what to improve.</p>
-    <div class="row">${hasKey() ? '<button class="btn" data-ask>Ask Claude</button>' : '<button class="btn" data-copy>Copy request for Claude</button><a class="btn ghost" href="#/setup">Add an API key</a>'}</div><div data-out class="mt"></div>`;
-  const out = $('[data-out]', box);
-  const ask = $('[data-ask]', box), copy = $('[data-copy]', box);
-  if (ask) ask.onclick = async () => {
-    const p = get(); if (!p.text.trim()) { toast('Write or say your answer first'); return; }
-    ask.disabled = true; out.innerHTML = '<span class="spinner"></span> Claude is reading your answer…';
-    try {
-      const r = await checkContent(p);
-      const arr = x => Array.isArray(x) ? x : [];
-      out.innerHTML = `<div class="callout ${r.on_topic ? '' : 'red'}"><b>${r.on_topic ? 'You answered the question.' : 'You did not really answer the question.'}</b> ${esc(r.summary)}</div>
-        ${arr(r.add).length ? `<h4>What to add</h4><ul>${arr(r.add).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${arr(r.corrections).length ? `<h4>Corrections</h4><ul class="diff">${arr(r.corrections).map(c => `<li><del>${esc(c.original)}</del> → <ins>${esc(c.corrected)}</ins> <span class="muted">${esc(c.why)}</span></li>`).join('')}</ul>` : ''}
-        ${r.better ? `<h4>Your ideas in better English</h4><div class="example">${esc(r.better)}</div>` : ''}`;
-    } catch (e) { out.innerHTML = `<div class="callout warn">${esc(e.message)}</div>`; }
-    ask.disabled = false;
-  };
-  if (copy) copy.onclick = async () => {
-    const p = get(); if (!p.text.trim()) { toast('Write or say your answer first'); return; }
-    const t = `You are a friendly IELTS teacher. Check WHAT I say, not only my grammar.\n\n${contentPrompt(p)}\nPlease tell me in simple English:\n1. Did I answer the question? Is my idea clear?\n2. What should I add or change?\n3. My most important mistakes, with corrections.\n4. A better version (band 7-8) that keeps my ideas.`;
-    try { await navigator.clipboard.writeText(t); out.innerHTML = '<div class="callout">Copied. Open claude.ai, paste it and send.</div>'; }
-    catch { out.innerHTML = `<p>Copy this text and paste it into claude.ai:</p><textarea readonly style="width:100%;min-height:140px">${esc(t)}</textarea>`; }
-  };
-}
+const MARKS = [['link', 'reason', RX.reason], ['adv', 'example or detail', RX.example], ['rep', 'second thought', RX.second]];
+const MARKS_W = [['link', 'reason', RX.reason], ['adv', 'example or detail', RX.example], ['rep', 'result', RX.result]];
 
 // ---------- home, ideas bank, method ----------
 const TABS = [['', 'Practice'], ['bank', 'Idea bank'], ['method', 'How it works']];
@@ -209,25 +191,24 @@ function recordStep(el, { target, limit, onDone }) {
 
 // Feedback screen shared by both speaking drills.
 function speakingReview(el, o) {
-  const { title, drill, heading, model, r, check, kind, task, prev, again, next } = o;
+  const { title, drill, heading, model, r, check, prev, again, next } = o;
   let checks = check(r.text), saved = false;
   const t0 = Date.now();
   el.innerHTML = wrap(title, `<p class="q-big en">${esc(heading)}</p>
     ${r.url ? `<audio controls src="${r.url}" style="width:100%"></audio>` : ''}
     <label class="field mt">Your answer. Correct the text if the app heard you wrong.<textarea id="ta" style="min-height:120px" spellcheck="false" placeholder="Type what you said…">${esc(r.text)}</textarea></label>
-    <div id="fb" class="mt"></div><div id="ai" class="mt"></div>
+    <div id="fb" class="mt"></div>
     <details class="mt"><summary>Show a sample answer</summary><div class="example">${esc(model)}</div><button class="btn sm" id="say">${icons.speaker} Listen</button></details>
     <div class="row mt"><button class="btn primary" id="again">Try again and improve it</button><button class="btn" id="next">${icons.shuffle} Next</button></div>`);
   const ta = $('#ta', el);
   const draw = () => {
     checks = check(ta.value);
     const ok = checks.filter(c => c.ok).length;
-    $('#fb', el).innerHTML = ta.value.trim() ? `<h3>${ok} of ${checks.length}${prev != null ? ` <small class="muted">last try: ${prev}</small>` : ''}</h3>${checksHTML(checks, ta.value)}` : '<div class="callout warn">There is no text to check yet. Type what you said.</div>';
+    $('#fb', el).innerHTML = ta.value.trim() ? `<h3>${ok} of ${checks.length}${prev != null ? ` <small class="muted">last try: ${prev}</small>` : ''}</h3>${reviewHTML(ta.value, checks, { topic: heading, marks: MARKS })}` : '<div class="callout warn">There is no text to check yet. Type what you said.</div>';
   };
   // One attempt is saved once, with its final corrected text.
   const commit = () => { if (!saved && ta.value.trim()) { saved = true; record(drill, checks, r.dur + (Date.now() - t0) / 1000); } };
   ta.oninput = draw; draw();
-  wireAI($('#ai', el), () => ({ kind, task, text: ta.value }));
   $('#say', el).onclick = () => { window.speechSynthesis?.cancel(); speak(model); };
   $('#again', el).onclick = () => { commit(); stopAll(); again(ta.value.trim() ? checks : null); };
   $('#next', el).onclick = () => { commit(); stopAll(); next(); };
@@ -259,7 +240,7 @@ function renderAnswer(el, arg, prev) {
   recordStep(el, {
     target: it.p === 1 ? 'Aim for 15–30 seconds' : 'Aim for 30–60 seconds', limit: 120,
     onDone: r => speakingReview(el, {
-      title: 'Answer a question', drill: 'answer', heading: it.q, model: it.model, r, check: t => checkAnswer(t, it), kind: `IELTS Speaking Part ${it.p}`, task: it.q,
+      title: 'Answer a question', drill: 'answer', heading: it.q, model: it.model, r, check: t => checkAnswer(t, it),
       prev: prev ? prev.filter(c => c.ok).length : null, again: ch => renderAnswer(el, idx, ch), next: () => renderAnswer(el),
     }),
   });
@@ -281,7 +262,7 @@ function renderStory(el, id, prev, notes = {}) {
   recordStep(el, {
     target: 'Aim for 1–2 minutes', limit: 150,
     onDone: r => speakingReview(el, {
-      title: 'Tell a story', drill: 'story', heading: c.title, model: modelAnswers[c.id], r, check: t => checkStory(t, c), kind: 'IELTS Speaking Part 2', task: `${c.title}\nYou should say: ${c.points.join('; ')}`,
+      title: 'Tell a story', drill: 'story', heading: c.title, model: modelAnswers[c.id], r, check: t => checkStory(t, c),
       prev: prev ? prev.filter(x => x.ok).length : null, again: ch => renderStory(el, c.id, ch, notes), next: () => renderStory(el),
     }),
   });
@@ -317,11 +298,10 @@ function renderDevelop(el) {
       C(onTopic(all, ref), 'Topic words', 'Use at least two key words from the question or the idea.'),
     ];
     if (!saved) { saved = true; record('develop', checks, (Date.now() - t0) / 1000); }
-    $('#out', el).innerHTML = `<h3 class="mt">${checks.filter(c => c.ok).length} of ${checks.length}</h3>${checksHTML(checks, all)}
+    $('#out', el).innerHTML = `<h3 class="mt">${checks.filter(c => c.ok).length} of ${checks.length}</h3>${reviewHTML(all, checks, { topic: p.prompt, marks: MARKS_W })}
       <h3 class="mt">Your three sentences together</h3><div class="example">${esc([idea + '.', v.why, v.ex, v.res].filter(Boolean).map(s => /[.!?]$/.test(s) ? s : s + '.').join(' '))}</div>
-      <h3>One way to continue</h3><div class="example">${esc(idea)}. ${esc(dev)}</div><div id="ai"></div>
+      <h3>One way to continue</h3><div class="example">${esc(idea)}. ${esc(dev)}</div>
       <div class="row mt"><button class="btn primary" id="next">${icons.shuffle} Next idea</button><a class="btn" href="#/quick/paragraph">Write a paragraph ${icons.arrow}</a></div>`;
-    wireAI($('#ai', el), () => ({ kind: 'IELTS Writing Task 2, developing one idea', task: `${p.prompt}\n\nIdea to develop: ${idea}`, text: $$('[data-f]', el).map(t => t.value).join('\n') }));
     $('#next', el).onclick = () => { renderDevelop(el); window.scrollTo(0, 0); };
     $('#out', el).scrollIntoView({ behavior: 'smooth' });
   };
@@ -345,12 +325,11 @@ function renderParagraph(el) {
     if (!english(ta.value)) return;
     const checks = checkParagraph(ta.value, p), ok = checks.filter(c => c.ok).length;
     if (!saved) { saved = true; record('paragraph', checks, (Date.now() - t0) / 1000); }
-    $('#out', el).innerHTML = `<h3 class="mt">${ok} of ${checks.length}${prev != null ? ` <small class="muted">last check: ${prev}</small>` : ''}</h3>${checksHTML(checks, ta.value)}
-      <p class="muted mt">Change your text above and press Check again.</p><div id="ai"></div>
+    $('#out', el).innerHTML = `<h3 class="mt">${ok} of ${checks.length}${prev != null ? ` <small class="muted">last check: ${prev}</small>` : ''}</h3>${reviewHTML(ta.value, checks, { topic: p.prompt, marks: MARKS_W })}
+      <p class="muted mt">Change your text above and press Check again.</p>
       <details class="mt"><summary>Show a sample paragraph</summary><p class="muted">Idea: ${esc(IDEAS[p.id][k][1])}</p><div class="example">${esc(sample)}</div></details>
       <div class="row mt"><button class="btn" id="next">${icons.shuffle} New topic</button><a class="btn ghost" href="#/quick/outline/${p.id}">Plan the whole essay ${icons.arrow}</a></div>`;
     prev = ok;
-    wireAI($('#ai', el), () => ({ kind: 'IELTS Writing Task 2, one body paragraph', task: p.prompt, text: ta.value }));
     $('#next', el).onclick = () => { renderParagraph(el); window.scrollTo(0, 0); };
     $('#out', el).scrollIntoView({ behavior: 'smooth' });
   };
@@ -384,9 +363,8 @@ function renderOutline(el, id) {
       C(wordCount(g('ph')) >= 4, 'Useful phrases', 'Write three phrases, for example “as a result”.'),
     ];
     if (!saved) { saved = true; record('outline', checks, (Date.now() - t0) / 1000); }
-    $('#out', el).innerHTML = `<h3 class="mt">${checks.filter(c => c.ok).length} of ${checks.length}</h3>${checksHTML(checks, all)}<div id="ai" class="mt"></div>
+    $('#out', el).innerHTML = `<h3 class="mt">${checks.filter(c => c.ok).length} of ${checks.length}</h3>${reviewHTML(all, checks, { topic: p.prompt, notes: true })}
       <div class="row mt"><a class="btn primary" href="#/writing/t/${p.id}">${icons.writing} Write this essay</a><button class="btn" id="next">${icons.shuffle} Another topic</button></div>`;
-    wireAI($('#ai', el), () => ({ kind: 'IELTS Writing Task 2, essay plan (notes, not full text)', task: p.prompt, text: F.map(([k, l]) => `${l}: ${g(k)}`).join('\n') }));
     $('#next', el).onclick = () => { if (id) location.hash = '#/quick/outline'; else renderOutline(el); window.scrollTo(0, 0); };
     $('#out', el).scrollIntoView({ behavior: 'smooth' });
   };

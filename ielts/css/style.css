@@ -539,3 +539,4 @@ a:not(.btn):not(.trf-cell) > svg, .crumbs svg { width: 16px; height: 16px; verti
 .q-nudge { min-height: 30px; margin-top: 10px; }
 .editor.q-frozen { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
 @media (max-width: 600px) { .q-angle { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.q-marked { font-size: 17px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
