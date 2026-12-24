@@ -33,12 +33,67 @@ function micStatusHTML() {
 }
 
 // ---------- recorder with live transcription ----------
-export function createRecorder(onTranscript) {
+// On phones speech recognition and MediaRecorder compete for one microphone, so only one of them runs there.
+const PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const MIC_MSG = {
+  denied: '[Нет доступа к микрофону. Разрешите его в настройках браузера или говорите вслух, а текст впишите после ответа.]',
+  notext: '[Распознавание речи не работает, записываю только звук. Текст впишите после ответа.]',
+};
+// onStatus(code): 'text' — words are recognised, 'notext' — sound only, 'denied' — no microphone at all
+export function createRecorder(onTranscript, onStatus) {
   let stream = null, mr = null, chunks = [], recog = null, active = false, finalText = '', startT = 0, usedDict = false;
+  let session = '', heard = false, textDead = false, audioTried = false, watchdog = null, ended = null;
+  const status = code => {
+    if (!active) return;
+    if (onStatus) onStatus(code); else if (MIC_MSG[code] && !finalText && !session) onTranscript(MIC_MSG[code]);
+  };
+  const commit = () => { if (session.trim()) finalText += session.trim() + ' '; session = ''; };
+
+  async function startAudio() {
+    if (audioTried) return; audioTried = true;
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active) { st.getTracks().forEach(t => t.stop()); return; } // stopped while the permission prompt was open
+      stream = st; mr = new MediaRecorder(st);
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      mr.start();
+      if (textDead) status('notext');
+    } catch {
+      stream && stream.getTracks().forEach(t => t.stop());
+      stream = null; mr = null;
+      if (textDead) status('denied');
+    }
+  }
+  function textFailed() {
+    if (textDead) return; textDead = true; clearTimeout(watchdog); commit();
+    const r = recog; recog = null;
+    if (r) { r.onend = r.onerror = r.onresult = null; try { r.abort(); } catch { } }
+    if (!active) { ended && ended(); return; }
+    if (audioTried) status(mr ? 'notext' : 'denied'); else startAudio();
+  }
+  function startText() {
+    recog = new SR();
+    recog.lang = 'en-GB'; recog.interimResults = true;
+    recog.continuous = !/Android/i.test(navigator.userAgent); // Android repeats phrases in continuous mode
+    recog.onstart = recog.onaudiostart = () => { if (!heard) { heard = true; clearTimeout(watchdog); status('text'); } };
+    recog.onresult = e => {
+      if (!heard) { heard = true; clearTimeout(watchdog); status('text'); }
+      session = Array.from(e.results, r => r[0].transcript.trim()).join(' ');
+      onTranscript(finalText + session);
+    };
+    recog.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') textFailed(); };
+    recog.onend = () => {
+      commit();
+      if (!active) { ended && ended(); return; }
+      setTimeout(() => { if (active && recog) { try { recog.start(); } catch { textFailed(); } } }, 150); // phones stop after every pause
+    };
+    try { recog.start(); } catch { textFailed(); return; }
+    // Some home-screen apps have the API but it never starts and never reports an error.
+    watchdog = setTimeout(() => { if (active && !heard) textFailed(); }, 10000);
+  }
   return {
     async start() {
-      finalText = ''; chunks = []; startT = Date.now(); active = true;
-      usedDict = false;
+      finalText = ''; session = ''; chunks = []; startT = Date.now(); active = true;
       if (dict) {
         // must be called synchronously from the click, before any await
         usedDict = true;
@@ -46,38 +101,21 @@ export function createRecorder(onTranscript) {
           partial: t => onTranscript(finalText + t),
           final: t => { finalText += t.trim() + ' '; onTranscript(finalText); },
         };
-        dict.start().catch(e => { usedDict = false; dictSink = null; onTranscript(e?.code === 'not_granted' ? '[Диктовка не разрешена. Говорите вслух — время считается, а текст впишите после ответа.]' : '[Диктовка не включилась. Говорите вслух — время считается, а текст впишите после ответа.]'); });
+        dict.start().catch(() => { usedDict = false; dictSink = null; textDead = true; status(mr ? 'notext' : 'denied'); });
+        startAudio();
+        return;
       }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mr = new MediaRecorder(stream);
-        mr.ondataavailable = e => e.data.size && chunks.push(e.data);
-        mr.start();
-      } catch (e) {
-        stream = null; mr = null;
-        if (!usedDict && (IN_CLAUDE || !SR)) onTranscript(IN_CLAUDE ? '[Голосовой ввод в этом окне недоступен. Говорите вслух — время считается, а после ответа впишите, что сказали.]' : '[Нет доступа к микрофону. Говорите вслух — время считается, а после ответа впишите, что сказали.]');
-      }
-      if (SR && !usedDict && !IN_CLAUDE) {
-        recog = new SR();
-        recog.lang = 'en-GB'; recog.continuous = true; recog.interimResults = true;
-        recog.onresult = (e) => {
-          let interim = '';
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const r = e.results[i];
-            if (r.isFinal) finalText += r[0].transcript.trim() + ' ';
-            else interim += r[0].transcript;
-          }
-          onTranscript(finalText + interim);
-        };
-        recog.onend = () => { if (active) { try { recog.start(); } catch { } } };
-        recog.onerror = (e) => { if (e.error === 'not-allowed') { active = false; } };
-        try { recog.start(); } catch { }
-      }
+      const canText = SR && !IN_CLAUDE;
+      if (canText) startText(); else textDead = true; // recognition first: Safari allows it only inside the tap
+      if (!canText || !PHONE) startAudio();
     },
     async stop() {
-      active = false;
       const dur = (Date.now() - startT) / 1000;
-      try { recog && recog.stop(); } catch { }
+      active = false; clearTimeout(watchdog);
+      if (recog) { // the last words arrive after stop()
+        await new Promise(res => { ended = res; setTimeout(res, 1500); try { recog.stop(); } catch { res(); } });
+        commit();
+      }
       if (usedDict && dict) { try { await dict.stop(); } catch { } dictSink = null; }
       return new Promise(resolve => {
         const done = () => {
@@ -88,7 +126,7 @@ export function createRecorder(onTranscript) {
         if (mr && mr.state !== 'inactive') { mr.onstop = done; mr.stop(); } else done();
       });
     },
-    kill() { if (usedDict && dict) { dict.stop().catch(() => { }); dictSink = null; } active = false; try { recog && recog.abort(); } catch { } try { mr && mr.state !== 'inactive' && mr.stop(); } catch { } stream && stream.getTracks().forEach(t => t.stop()); },
+    kill() { active = false; clearTimeout(watchdog); if (usedDict && dict) { dict.stop().catch(() => { }); dictSink = null; } try { recog && recog.abort(); } catch { } try { mr && mr.state !== 'inactive' && mr.stop(); } catch { } stream && stream.getTracks().forEach(t => t.stop()); },
   };
 }
 

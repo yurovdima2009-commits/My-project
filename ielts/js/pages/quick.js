@@ -168,26 +168,35 @@ function recordStep(el, { target, limit, onDone }) {
   $('#type', box).onclick = () => { stopAll(); onDone({ text: '', url: null, dur: 0 }); };
   $('#go', box).onclick = () => {
     stopAll();
-    let live = '', busy = false;
+    let live = '', busy = false, problem = null;
     const rec = createRecorder(t => {
-      if (t.startsWith('[')) t = ''; else live = t; // bracketed text is a service message, not speech
-      const l = $('#live', box); if (l) l.textContent = t || '…';
+      live = t; const l = $('#live', box); if (l) l.textContent = t || '…';
+    }, code => {
+      problem = MIC[code] ? code : null;
+      const st = $('#st', box); if (st) st.innerHTML = MIC[code] ? `<div class="callout warn">${MIC[code]}</div>` : '<p class="muted">I am listening. Your words will appear below.</p>';
     });
     kills.push(() => rec.kill());
     rec.start(); // must run inside the click
     const t0 = Date.now();
-    box.innerHTML = `<div class="row"><span class="rec-dot"></span><b class="timer" id="tm">00:00</b><span class="muted">${target}</span></div><div class="live-transcript mt" id="live">…</div><button class="btn primary q-main mt" id="end">${icons.stop} Finish</button>`;
+    box.innerHTML = `<div class="row"><span class="rec-dot"></span><b class="timer" id="tm">00:00</b><span class="muted">${target}</span></div><div id="st" class="mt"><p class="muted">Turning on the microphone. If your phone asks for permission, tap Allow.</p></div><div class="live-transcript mt" id="live">…</div><button class="btn primary q-main mt" id="end">${icons.stop} Finish</button>`;
     const end = async () => {
       if (busy) return; busy = true;
+      $('#end', box).disabled = true;
       const r = await rec.stop();
       if (!box.isConnected) return;
       stopAll();
-      onDone({ text: (live.trim().length > r.transcript.length ? live : r.transcript).trim(), url: r.url, dur: r.dur });
+      onDone({ text: (live.trim().length > r.transcript.length ? live : r.transcript).trim(), url: r.url, dur: r.dur, problem });
     };
     $('#end', box).onclick = end;
     every(250, () => { const s = (Date.now() - t0) / 1000; const tm = $('#tm', box); if (tm) tm.textContent = fmtTime(Math.floor(s)); if (s >= limit) end(); });
   };
 }
+
+const KEYBOARD = 'Tap the text box, switch your keyboard to English and tap the microphone on the keyboard. Then say your answer again.';
+const MIC = {
+  notext: 'This browser does not turn speech into text, so I am recording the sound only. Keep speaking. You will add the text at the end.',
+  denied: 'I cannot use the microphone. Allow it for this site in your browser settings. For now, finish and type or dictate your answer.',
+};
 
 // Feedback screen shared by both speaking drills.
 function speakingReview(el, o) {
@@ -204,7 +213,7 @@ function speakingReview(el, o) {
   const draw = () => {
     checks = check(ta.value);
     const ok = checks.filter(c => c.ok).length;
-    $('#fb', el).innerHTML = ta.value.trim() ? `<h3>${ok} of ${checks.length}${prev != null ? ` <small class="muted">last try: ${prev}</small>` : ''}</h3>${reviewHTML(ta.value, checks, { topic: heading, marks: MARKS })}` : '<div class="callout warn">There is no text to check yet. Type what you said.</div>';
+    $('#fb', el).innerHTML = ta.value.trim() ? `<h3>${ok} of ${checks.length}${prev != null ? ` <small class="muted">last try: ${prev}</small>` : ''}</h3>${reviewHTML(ta.value, checks, { topic: heading, marks: MARKS })}` : `<div class="callout warn"><b>${r.problem === 'denied' ? 'The microphone is blocked.' : r.dur ? 'I did not get any words.' : 'There is no text to check yet.'}</b> ${KEYBOARD} You can also type.</div>`;
   };
   // One attempt is saved once, with its final corrected text.
   const commit = () => { if (!saved && ta.value.trim()) { saved = true; record(drill, checks, r.dur + (Date.now() - t0) / 1000); } };
