@@ -17,7 +17,7 @@ const app = document.getElementById('app');
 
 const NAV = [
   ['', 'Главная', 'home'], 'sep',
-  ['listening', 'Listening', 'listening'], ['reading', 'Reading', 'reading'], ['writing', 'Writing', 'writing'], ['speaking', 'Speaking', 'speaking'], ['quick', 'Скорость', 'quick'], 'sep',
+  ['listening', 'Listening', 'listening'], ['reading', 'Reading', 'reading'], ['writing', 'Writing', 'writing'], ['speaking', 'Speaking', 'speaking'], ['quick', 'Answers', 'quick'], 'sep',
   ['vocab', 'Словарь', 'vocab'], ['progress', 'Прогресс', 'progress'], ['tips', 'Об экзамене', 'tips'], ['setup', 'Настройки', 'settings'],
 ];
 document.getElementById('nav').innerHTML = NAV.map(n => n === 'sep' ? '<div class="nav-sep"></div>' : `<a href="#/${n[0]}" data-route="${n[0]}">${icons[n[2]]}<span>${n[1]}</span></a>`).join('');

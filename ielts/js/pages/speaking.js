@@ -11,7 +11,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // Inside Claude the browser microphone is unavailable; the platform's dictation capability replaces it.
 let dict = null, dictSink = null, dictWired = false, dictChecked = false;
-function loadDictation() {
+export function loadDictation() {
   return capability('dictation').then(d => {
     dict = d; dictChecked = true;
     document.querySelectorAll('[data-micstatus]').forEach(x => { x.innerHTML = micStatusHTML(); });
@@ -33,7 +33,7 @@ function micStatusHTML() {
 }
 
 // ---------- recorder with live transcription ----------
-function createRecorder(onTranscript) {
+export function createRecorder(onTranscript) {
   let stream = null, mr = null, chunks = [], recog = null, active = false, finalText = '', startT = 0, usedDict = false;
   return {
     async start() {
