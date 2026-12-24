@@ -515,3 +515,27 @@ span.anno.adv { background: var(--hl); color: var(--hl-ink); }
 .stamp .stamp-word { border: 0; padding: 0; font-size: 10px; transform: none; filter: none; color: inherit; letter-spacing: .12em; }
 .stamp b { font: inherit; }
 a:not(.btn):not(.trf-cell) > svg, .crumbs svg { width: 16px; height: 16px; vertical-align: -3px; }
+
+/* ---- «Скорость» (quick thinking) ---- */
+.q-steps, .lesson .q-steps { list-style: none; padding: 0; margin: 10px 0; border: 2px solid var(--ink); }
+.list-item > .tag { flex: none; }
+.q-steps li { display: grid; grid-template-columns: minmax(84px, .4fr) minmax(0, 1fr); gap: 12px; padding: 12px 14px; margin: 0; border-bottom: 1px solid var(--rule-2); align-items: baseline; }
+.q-steps li:last-child { border-bottom: 0; }
+.q-steps li b { font-size: 14px; }
+.q-steps li.on { background: var(--hl); color: var(--hl-ink); }
+.q-main { width: 100%; min-height: 60px; font-size: 18px; }
+.big-timer.q-late { color: var(--red-ink); }
+.q-chain { background: var(--hl); color: var(--hl-ink); padding: 28px 20px; margin-bottom: 12px; text-align: center; }
+.q-chain b { display: block; font-size: clamp(26px, 5vw, 38px); line-height: 1.2; }
+.q-chain small { color: inherit; font-size: 15px; }
+.q-hint { border: 1.5px dashed var(--rule-2); padding: 10px 12px; margin-top: 8px; }
+.q-idea { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+.q-idea .tag { justify-self: start; }
+.q-angle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.q-angle small, .q-rescue small { display: block; }
+.q-rescue { padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.q-say { cursor: pointer; }
+.q-say:hover { text-decoration: underline; text-underline-offset: 3px; }
+.q-nudge { min-height: 30px; margin-top: 10px; }
+.editor.q-frozen { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+@media (max-width: 600px) { .q-angle { grid-template-columns: minmax(0, 1fr); gap: 6px; } }

@@ -7,6 +7,7 @@ export const icons = {
   reading: s('<path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/>'),
   writing: s('<path d="M16 3l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/>'),
   speaking: s('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>'),
+  quick: s('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
   vocab: s('<rect x="3" y="6" width="14" height="14" rx="1"/><path d="M7 3h14v14"/><path d="M7 11h6M7 15h4"/>'),
   progress: s('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   tips: s('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'),

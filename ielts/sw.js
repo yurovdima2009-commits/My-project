@@ -2,7 +2,7 @@
 // Its scope is this folder (e.g. /My-project/), so it never touches other sites on the same github.io domain.
 // Cache names carry a unique prefix and only caches with that prefix are ever deleted.
 const PREFIX = 'band-nine-ielts-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const ASSETS = [
   './',
   'index.html',
@@ -23,6 +23,7 @@ const ASSETS = [
   'js/data/listening.js',
   'js/data/listening2.js',
   'js/data/prompts.js',
+  'js/data/quick.js',
   'js/data/reading.js',
   'js/data/reading2.js',
   'js/data/speaking.js',
@@ -36,6 +37,7 @@ const ASSETS = [
   'js/pages/dashboard.js',
   'js/pages/listening.js',
   'js/pages/progress.js',
+  'js/pages/quick.js',
   'js/pages/reading.js',
   'js/pages/settings.js',
   'js/pages/speaking.js',
