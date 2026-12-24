@@ -113,10 +113,15 @@ const itemCat = x => x.cat || guessCat(x.title);
 
 // ============ Логика дня ============
 const habitOn = (h, k) => h.days.includes(dparse(k).getDay()) && (!h.from || k >= h.from) && !h.archived;
+// Перерывы внутри дела: { away, rest, other } в минутах. У привычек — свои на каждый день.
+const BRK = [['away', 'Отходил'], ['rest', 'Отдыхал'], ['other', 'Другое']];
+const brkSum = b => BRK.reduce((a, [id]) => a + (+b?.[id] || 0), 0);
+const brkTxt = b => BRK.filter(([id]) => b?.[id]).map(([id, n]) => `${n.toLowerCase()} ${durTxt(b[id])}`).join(' · ');
 function dayItems(k) {
-  const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId, cat: itemCat(t) }));
-  S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id], cat: itemCat(h) }));
-  items.forEach(i => i.missed = isMissed(i, k));
+  const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId, cat: itemCat(t), brk: t.brk }));
+  S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id], cat: itemCat(h), brk: S.habitBrk?.[k]?.[h.id] }));
+  // dur — сколько заняло всего, net — чистое время без перерывов
+  items.forEach(i => { i.off = Math.min(brkSum(i.brk), i.dur); i.net = i.dur - i.off; i.missed = isMissed(i, k); });
   return items.sort((a, b) => (startMin(a.start) ?? 9999) - (startMin(b.start) ?? 9999));
 }
 function isMissed(i, k) {
@@ -258,7 +263,7 @@ function timeline(k) {
     return `<div class="slot ${it.done ? 'done' : ''} ${it.missed ? 'missed' : ''} ${now ? 'now' : ''} ${it.key ? '' : 'bonus'} ${short ? 'short' : ''}" data-kind="${it.kind}" data-id="${esc(it.id)}" data-day="${k}" data-act="editItem"
       style="top:${top(it.s) + 2}px;height:${h}px;left:calc(${it.col * w}% + 2px);width:calc(${w}% - 4px)">
       <button class="check" data-act="toggle" aria-label="${it.done ? 'Отменить' : 'Сделано'}">${CHECK}</button>
-      <div class="bt">${esc(it.title)}</div><div class="bm">${it.start}–${fromMin(it.e)} · ${durTxt(it.dur)}${it.missed ? ' · упущено' : ''}${it.key ? '' : ' · бонус'}${it.kind === 'habit' ? ' · каждый день' : ''}</div></div>`;
+      <div class="bt">${esc(it.title)}</div><div class="bm">${it.start}–${fromMin(it.e)} · ${it.off ? `чистыми ${durTxt(it.net)}` : durTxt(it.dur)}${it.missed ? ' · упущено' : ''}${it.key ? '' : ' · бонус'}${it.kind === 'habit' ? ' · каждый день' : ''}</div></div>`;
   }).join('');
   const focus = isToday ? top(nm) : (out[0] ? top(out[0].s) : top(9 * 60));
   return `<div class="timeline"><div class="tl-scroll" data-focus="${focus}"><div class="tl-grid" style="height:${(h1 - h0) * 64 + 16}px;margin-top:12px" data-h0="${h0}" data-day="${k}">
@@ -490,8 +495,8 @@ function lifeStats() {
     const items = dayItems(k); let w = 0;
     items.forEach(i => {
       if (!i.done) return; st.doneN++;
-      if (i.cat !== 'rest') { w += i.dur; if (i.dur >= 180) st.deep = true; }
-      if (i.cat === 'study') st.study += i.dur; if (i.cat === 'sport') st.sportN++;
+      if (i.cat !== 'rest') { w += i.net; if (i.net >= 180) st.deep = true; }
+      if (i.cat === 'study') st.study += i.net; if (i.cat === 'sport') st.sportN++;
       const sm = startMin(i.start); if (sm !== null) { if (sm + i.dur > 1440) st.night = true; if (sm < 7 * 60) st.early = true; }
     });
     st.work += w; st.days[k] = { w, done: items.filter(i => i.done).length, total: items.length };
@@ -614,14 +619,14 @@ function periodTitle(per, k) {
 }
 function summarize(per, k) {
   const [from, to] = periodRange(per, k); const end = to < today() ? to : today();
-  const cats = {}; const days = []; const notDone = [];
+  const cats = {}; const brk = {}; const days = []; const notDone = [];
   let total = 0, done = 0, missed = 0, full = 0, planned = 0;
   const add = (cat, title, min) => { const c = cats[cat] ||= { min: 0, items: {} }; c.min += min; const key = title.trim().toLowerCase(); const it = c.items[key] ||= { title: title.trim(), min: 0, n: 0 }; it.min += min; it.n++; };
   for (let d = from; d <= end; d = addDays(d, 1)) {
     const items = dayItems(d); let work = 0, rest = 0;
     items.forEach(i => {
       total++; if (i.key) planned++;
-      if (i.done) { done++; add(i.cat, i.title, i.dur); if (i.cat === 'rest') rest += i.dur; else work += i.dur; }
+      if (i.done) { done++; add(i.cat, i.title, i.net); BRK.forEach(([id]) => { if (i.brk?.[id]) brk[id] = (brk[id] || 0) + i.brk[id]; }); if (i.cat === 'rest') rest += i.net; else work += i.net; }
       else { if (i.missed && i.key) missed++; if (per === 'day') notDone.push(i); }
     });
     if (dayStats(d).open) full++;
@@ -635,7 +640,7 @@ function summarize(per, k) {
   const broken = S.promises.filter(p => p.status === 'broken' && inRange(p.closedAt)).length;
   const wks = new Set(); if (per !== 'day') for (let d = from; d <= to; d = addDays(d, 7)) wks.add(wkey(d));
   const goals = S.tasks.filter(t => (t.scope === 'week' && wks.has(t.period)) || (t.scope === 'month' && (per === 'month' ? t.period === from.slice(0, 7) : per === 'year' && !!t.period?.startsWith(from.slice(0, 4)))));
-  return { per, from, to, end, cats, days, notDone, total, done, missed, full, planned, work, rest, steps, kept, broken, goals, counted: days.length };
+  return { per, from, to, end, cats, days, notDone, total, done, missed, full, planned, work, rest, brk, steps, kept, broken, goals, counted: days.length };
 }
 const hasActivity = (per, k) => { const s = summarize(per, k); return s.total > 0 || s.rest > 0; };
 function sumChart(s) {
@@ -661,11 +666,11 @@ function dayClock(k) {
   const arc = (m1, m2) => { const big = m2 - m1 > 720 ? 1 : 0; const [x1, y1] = pt(m1, R1), [x2, y2] = pt(m2, R1), [x3, y3] = pt(m2, R0), [x4, y4] = pt(m1, R0);
     return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${R1} ${R1} 0 ${big} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}A${R0} ${R0} 0 ${big} 0 ${x4.toFixed(1)} ${y4.toFixed(1)}Z`; };
   const segs = items.map(i => { const s = startMin(i.start); const e = s + Math.min(i.dur, 1439);
-    return `<path d="${arc(s, e)}" fill="${catColor(i.cat)}" class="seg" data-act="sumBar" data-t="${esc(`${i.start}–${fromMin(e % 1440)} · ${i.title} · ${durTxt(i.dur)}`)}"/>`; }).join('');
+    return `<path d="${arc(s, e)}" fill="${catColor(i.cat)}" class="seg" data-act="sumBar" data-t="${esc(`${i.start}–${fromMin(e % 1440)} · ${i.title} · ${durTxt(i.net)}${i.off ? ` · перерывы ${durTxt(i.off)}` : ''}`)}"/>`; }).join('');
   const ticks = Array.from({ length: 24 }, (_, h) => { const [a, b] = pt(h * 60, R1 + 5), [c, d] = pt(h * 60, R1 + (h % 6 ? 9 : 13)); return `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" class="tk ${h % 6 ? '' : 'big'}"/>`; }).join('');
   const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R1 + 24); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${pad(h)}</text>`; }).join('');
   let now = ''; if (k === today()) { const [x1, y1] = pt(nowMin(), R0 - 6), [x2, y2] = pt(nowMin(), R1 + 4); now = `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="nowl"/>`; }
-  const work = items.filter(i => i.cat !== 'rest').reduce((a, i) => a + i.dur, 0);
+  const work = items.filter(i => i.cat !== 'rest').reduce((a, i) => a + i.net, 0);
   const first = items.length ? items.reduce((a, i) => startMin(i.start) < startMin(a.start) ? i : a) : null;
   const last = items.length ? items.reduce((a, i) => startMin(i.start) + i.dur > startMin(a.start) + a.dur ? i : a) : null;
   const cats = CATS.filter(c => items.some(i => i.cat === c.id));
@@ -680,8 +685,9 @@ function hourProfile(s) {
   const mins = Array(24).fill(0); const start = Math.floor(DAY_END() / 60);
   for (let k = s.from; k <= s.end; k = addDays(k, 1)) dayItems(k).forEach(i => {
     if (!i.done || !i.start || i.cat === 'rest') return; const a = startMin(i.start), b = a + i.dur;
-    for (let h = Math.floor(a / 60); h * 60 < b; h++) mins[h % 24] += Math.min(b, (h + 1) * 60) - Math.max(a, h * 60);
+    for (let h = Math.floor(a / 60); h * 60 < b; h++) mins[h % 24] += (Math.min(b, (h + 1) * 60) - Math.max(a, h * 60)) * i.net / i.dur;
   });
+  mins.forEach((m, h) => { mins[h] = Math.round(m); });
   if (!mins.some(Boolean)) return '';
   const order = Array.from({ length: 24 }, (_, i) => (start + i) % 24); const max = Math.max(...mins);
   const peak = mins.indexOf(max);
@@ -702,17 +708,17 @@ function summaryHtml(d) {
   // День: что именно сделал, по порядку
   let doneList = '';
   if (d.per === 'day') {
-    const rows = dayItems(d.k).filter(i => i.done).map(i => ({ s: startMin(i.start), when: i.start ? `${i.start}–${fromMin((startMin(i.start) + i.dur) % 1440)}` : '', title: i.title, cat: i.cat, min: i.dur }));
+    const rows = dayItems(d.k).filter(i => i.done).map(i => ({ s: startMin(i.start), when: i.start ? `${i.start}–${fromMin((startMin(i.start) + i.dur) % 1440)}` : '', title: i.title, cat: i.cat, min: i.net, off: i.off, kind: i.kind, id: i.id }));
     rows.sort((a, b) => (a.s ?? 9999) - (b.s ?? 9999));
-    doneList = rows.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Что сделал</h2><span class="aside">${rows.length}</span></div><div class="dl">${rows.map(r => `
-      <div class="dl-r"><i style="background:${catColor(r.cat)}"></i><span class="dl-w num">${r.when || '—'}</span><b>${esc(r.title)}</b><span class="num">${durTxt(r.min)}</span></div>`).join('')}</div></div>` : '';
+    doneList = rows.length ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Что сделал</h2><span class="aside">нажми — изменить</span></div><div class="dl">${rows.map(r => `
+      <div class="dl-r" data-act="editItem" data-kind="${r.kind}" data-id="${esc(r.id)}" data-day="${d.k}"><i style="background:${catColor(r.cat)}"></i><span class="dl-w num">${r.when || '—'}</span><b>${esc(r.title)}</b><span class="num">${durTxt(r.min)}${r.off ? `<small>перерыв ${durShort(r.off)}</small>` : ''}</span></div>`).join('')}</div></div>` : '';
   }
   return `<div class="sum-hero"><div class="ph" style="background-image:url('${img(photo.id)}')"></div><div class="tx"><small>Итоги</small><h3>${esc(periodTitle(d.per, d.k))}</h3></div></div>
     <div class="seg" style="margin-top:14px"><span class="pill" style="width:calc((100% - 8px) / 4);transform:translateX(${idx * 100}%)"></span>${PERS.map(([v, n]) => `<button class="${d.per === v ? 'on' : ''}" data-act="sumPer" data-v="${v}">${n}</button>`).join('')}</div>
     <div class="row sum-nav"><button class="btn sm" data-act="sumNav" data-v="-1" aria-label="Раньше">‹</button><span>${d.per === 'day' ? esc(fmtShort(d.k)) : `${esc(fmtShort(s.from))} — ${esc(fmtShort(s.to))}`}</span><button class="btn sm" data-act="sumNav" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>›</button></div>
     ${future ? '<div class="panel empty">Этот период ещё не наступил.</div>' : `
     <div class="sum-big"><small>Время на дела</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
-      <span class="sum-line">Сделано <b class="num">${s.done} из ${s.total}</b>${s.rest ? ` · отдых <b class="num">${durTxt(s.rest)}</b>` : ''}${d.per !== 'day' ? ` · башня горела <b class="num">${s.full} ${plural(s.full, 'день', 'дня', 'дней')}</b>` : ''}</span></div>
+      <span class="sum-line">Сделано <b class="num">${s.done} из ${s.total}</b>${s.rest ? ` · отдых <b class="num">${durTxt(s.rest)}</b>` : ''}${d.per !== 'day' ? ` · башня горела <b class="num">${s.full} ${plural(s.full, 'день', 'дня', 'дней')}</b>` : ''}</span>${brkSum(s.brk) ? `<span class="sum-line">Перерывы <b class="num">${durTxt(brkSum(s.brk))}</b>: ${brkTxt(s.brk)}</span>` : ''}</div>
     ${d.per === 'day' ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Часы дня</h2><span class="aside">нажми на дугу</span></div>${dayClock(d.k)}</div>` : ''}
     ${doneList}
     ${sleepSummary(s)}
@@ -737,6 +743,18 @@ function timeFields(d) {
     <label class="field"><span>Конец</span><input class="inp" type="time" id="fEnd" value="${esc(d._fEnd ?? end)}"></label></div>
     <div class="field"><span>Сколько времени</span><div class="durin"><input class="inp" type="number" inputmode="numeric" min="0" max="23" id="fH" value="${esc(d._fH ?? Math.floor(dur / 60))}"><b>ч</b><input class="inp" type="number" inputmode="numeric" min="0" max="59" id="fM" value="${esc(d._fM ?? dur % 60)}"><b>мин</b></div></div>`;
 }
+// Перерывы: сколько из этого времени отходил, отдыхал и т. д. — вычитается из времени дела
+function breakFields(d) {
+  const day = d.kind === 'habit' ? ` · ${esc(fmtShort(d.day))}` : '';
+  return `<div class="field"><span>Из них перерывы, мин${day}</span><div class="brkin">${BRK.map(([id, n]) => `<label><input class="inp" type="number" inputmode="numeric" min="0" max="1439" id="fBrk_${id}" value="${d.brk?.[id] || ''}" placeholder="0"><small>${n}</small></label>`).join('')}</div><div class="brk-net" id="brkNet"></div></div>`;
+}
+const readBrk = get => { const b = {}; BRK.forEach(([id]) => { const m = Math.max(0, parseInt(get('fBrk_' + id), 10) || 0); if (m) b[id] = m; }); return Object.keys(b).length ? b : null; };
+function updNet() {
+  const el = $('#brkNet'); if (!el) return;
+  const off = brkSum(readBrk(id => $('#' + id)?.value)), dur = (parseInt($('#fH')?.value, 10) || 0) * 60 + (parseInt($('#fM')?.value, 10) || 0);
+  const bad = off > 0 && off >= dur; el.classList.toggle('bad', bad);
+  el.textContent = !off ? 'Можно оставить пустым и вписать позже' : bad ? 'Перерывов больше, чем самого дела' : `Чистого времени: ${durTxt(dur - off)} из ${durTxt(dur)}`;
+}
 function readDur(d) {
   const st = toMin(d._fStart), en = toMin(d._fEnd);
   if (st !== null && en !== null && en !== st) return (en - st + 1440) % 1440;
@@ -751,6 +769,7 @@ function syncTime(e) {
   else if ((id === 'fH' || id === 'fM' || id === 'fStart') && st !== null) { const m = (parseInt(H.value, 10) || 0) * 60 + (parseInt(M.value, 10) || 0); if (m) E.value = fromMin((st + m) % 1440); }
 }
 document.addEventListener('input', syncTime);
+document.addEventListener('input', updNet);
 function renderSheet(keep) {
   if (!sheet) return;
   const d = sheet.data; let html = '';
@@ -763,6 +782,7 @@ function renderSheet(keep) {
       html = `<h3>Чем ты занимался?</h3>
       <label class="field"><span>Занятие</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: математика"></label>
       ${timeFields(d)}
+      ${breakFields(d)}
       ${catField}
       <div style="font-size:12px;color:var(--muted);margin:-6px 2px 14px;line-height:1.55">Запишется как сделанное дело за ${esc(fmtShort(d.date || today()))} и попадёт в итоги.</div>
       ${sheetBtns(false)}`;
@@ -771,6 +791,7 @@ function renderSheet(keep) {
       <label class="field"><span>Что сделать</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: тренировка"></label>
       ${d.kind === 'habit' ? '' : `<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
       ${scoped ? '' : `${timeFields(d)}
+        ${d.id ? breakFields(d) : ''}
         ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
         <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', 'Бонус — по желанию', !d.key)}</div></div>
         ${catField}`}
@@ -837,7 +858,7 @@ function renderSheet(keep) {
   const exists = $('.sheet-bg');
   if (exists && keep) { exists.querySelector('.sheet').innerHTML = `<div class="grab"></div>${html}`; }
   else $('#sheetRoot').innerHTML = `<div class="sheet-bg" data-act="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
-  restoreInputs(); hydratePhotos($('#sheetRoot'));
+  restoreInputs(); updNet(); hydratePhotos($('#sheetRoot'));
 }
 const DAYS_BY = { daily: [0, 1, 2, 3, 4, 5, 6], weekdays: [1, 2, 3, 4, 5], weekend: [0, 6] };
 function sheetSave() {
@@ -845,19 +866,23 @@ function sheetSave() {
   if (t === 'task') {
     const title = (d._fTitle || '').trim(); if (!title) return toast('Напиши, что нужно сделать', true);
     const start = d._fStart || '', dur = readDur(d);
+    const hasBrk = d._fBrk_away !== undefined && !['week', 'month'].includes(d.when), brk = hasBrk ? readBrk(id => d[('_' + id)]) : null;
+    if (brk && brkSum(brk) >= dur) return toast('Перерывов больше, чем самого дела', true);
     if (d.kind === 'habit' || (!d.id && d.repeat !== 'none' && !['week', 'month'].includes(d.when))) {
       const h = d.kind === 'habit' ? S.habits.find(x => x.id === d.id) : { id: uid(), from: today(), created: Date.now() };
       Object.assign(h, { title, start, dur, key: d.key, days: DAYS_BY[d.repeat] || DAYS_BY.daily, cat: d.cat || null });
+      if (d.kind === 'habit' && hasBrk) { const log = (S.habitBrk ||= {})[d.day] ||= {}; if (brk) log[h.id] = brk; else delete log[h.id]; }
       if (d.kind !== 'habit') { S.habits.push(h); toast('Привычка создана — будет появляться сама'); }
     } else {
       const task = d.id ? S.tasks.find(x => x.id === d.id) : { id: uid(), created: Date.now(), done: false };
       const scope = d.when === 'week' ? 'week' : d.when === 'month' ? 'month' : 'day';
       const date = d.when === 'today' ? today() : d.when === 'tomorrow' ? addDays(today(), 1) : d.when === 'date' ? (d._fDate || d.date || today()) : null;
       Object.assign(task, { title, scope, date, period: scope === 'week' ? wkey(today()) : scope === 'month' ? today().slice(0, 7) : null, key: scope === 'day' ? d.key : true, start: scope === 'day' ? start : '', dur, dreamId: d._fDream || null, cat: d.cat || null });
+      if (brk) task.brk = brk; else delete task.brk;
       if (d.log) Object.assign(task, { done: true, doneAt: Date.now(), key: false, logged: true });
       if (!d.id) S.tasks.push(task);
-      if (d.back) { save(); render(); openSheet('summary', d.back); toast(`Записано: ${title} · ${durTxt(dur)}`); return; }
     }
+    if (d.back) { save(); render(); openSheet('summary', d.back); toast(`Записано: ${title} · ${durTxt(dur - brkSum(brk))}`); return; }
   } else if (t === 'sleep') {
     if (!d._fBed || !d._fWake) return toast('Впиши, во сколько лёг и проснулся', true);
     if (!sleepMin({ bed: d._fBed, wake: d._fWake })) return toast('Сон должен быть дольше 15 минут', true);
@@ -889,9 +914,10 @@ function sheetDelete() {
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
-  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, cat: h.cat || '', repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
+  const back = sheet?.type === 'summary' ? { per: sheet.data.per, k: sheet.data.k } : undefined; // из итогов — вернуться в итоги
+  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', back, brk: S.habitBrk?.[day || today()]?.[h.id], day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, cat: h.cat || '', repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
   const t = S.tasks.find(x => x.id === id); if (!t) return;
-  openSheet('task', { id: t.id, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, cat: t.cat || '', dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
+  openSheet('task', { id: t.id, back, brk: t.brk, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, cat: t.cat || '', dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
 }
 
 // Просмотр фото
