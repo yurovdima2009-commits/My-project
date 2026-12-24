@@ -465,3 +465,43 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .gr.axis .gt { background: transparent; height: 16px; }
 .gr.axis small { position: absolute; top: 2px; transform: translateX(-50%); font-size: 10px; color: var(--muted); font-weight: 600; }
 .gr.axis b { display: none; }
+
+/* Моя Бурдж-Халифа */
+.burj { margin-top: 12px; border-radius: 22px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
+.bj-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.bj-scene { position: relative; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #a9d8f0, #f6e6cc); }
+:root[data-tod="night"] .bj-scene { background: linear-gradient(180deg, #0a1730, #29406b); }
+.burj.fall .bj-scene { background: linear-gradient(180deg, #b9a79c, #ecd2b8); }
+:root[data-tod="night"] .burj.fall .bj-scene { background: linear-gradient(180deg, #1d1423, #4c2f38); }
+.bj-scene svg { display: block; width: 100%; height: auto; }
+.bj-n { position: absolute; left: 14px; top: 10px; color: var(--text); }
+.bj-n b { display: block; font: 400 44px/1 var(--display); }
+.bj-n small, .bj-d small { font-size: 11.5px; font-weight: 600; opacity: .8; }
+.bj-d { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-weight: 700; font-size: 17px; }
+.bj-d .up { color: #04665f; } .bj-d .dn { color: #b3261e; }
+:root[data-tod="night"] .bj-d .up { color: #5ff0e0; } :root[data-tod="night"] .bj-d .dn { color: #ff9a94; }
+.bj-t { margin: 10px 0; font-size: 13.5px; font-weight: 500; }
+.burj.fall .bj-t { color: var(--red); }
+.burj .row { flex-wrap: wrap; }
+.bj-rules p { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); } .bj-rules b { color: var(--text); } .bj-rules { margin-bottom: 16px; }
+.burj .g1 { stop-color: #7d9bb3; } .burj .g2 { stop-color: #dbe8f0; } .burj .g3 { stop-color: #587891; }
+:root[data-tod="night"] .burj .g1 { stop-color: #38557a; } :root[data-tod="night"] .burj .g2 { stop-color: #6f8fb5; } :root[data-tod="night"] .burj .g3 { stop-color: #2a4262; }
+.burj .bw { fill: #3f6684; fill-opacity: .45; } :root[data-tod="night"] .burj .bw { fill: var(--win); fill-opacity: .85; }
+.burj .city { fill: var(--tower); fill-opacity: .16; } :root[data-tod="night"] .burj .city { fill: #0a1428; fill-opacity: .7; }
+.burj .ground { fill: #c9a877; } :root[data-tod="night"] .burj .ground { fill: #16243c; }
+.burj .ghost rect { fill: var(--text); fill-opacity: .05; stroke: var(--text); stroke-opacity: .16; stroke-width: .7; stroke-dasharray: 2 2; }
+.burj .rubble, .burj .deb { fill: #8b7563; }
+.burj .crack { fill: none; stroke: #40291f; stroke-width: 1.6; }
+.burj .crane path { fill: none; stroke: #e08600; stroke-width: 1.8; }
+.burj .beacon { fill: #ffd76a; }
+.view .burj .deb { opacity: 0; animation: bjDebris 2.8s ease-in infinite !important; }
+.view .burj .trem { animation: bjTremble .5s linear infinite !important; }
+.view .burj .hook { animation: bjHook 2.6s ease-in-out infinite alternate !important; }
+.view .burj .beacon { animation: pulse 1.6s infinite !important; }
+.view .burj.hit .bj-scene { animation: shake .6s !important; }
+.view .burj.grew .bj-n b { animation: bjGrew .8s var(--ease) !important; transform-origin: left top; }
+@keyframes bjDebris { 0% { opacity: 0; transform: none; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(40deg); } }
+@keyframes bjTremble { 0%, 100% { transform: none; } 25% { transform: translateX(-.7px); } 75% { transform: translateX(.7px); } }
+@keyframes bjHook { to { transform: translateX(-20px); } }
+@keyframes bjGrew { 40% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .view .burj * { animation: none !important; } }

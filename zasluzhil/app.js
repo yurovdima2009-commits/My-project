@@ -218,6 +218,84 @@ function towerSvg(total, done, allDone) {
   </svg>`;
 }
 
+// ============ Бурдж-Халифа: строится, пока развиваешься, и рушится, пока нет ============
+// Высота не хранится, а каждый раз считается по записям с S.burj.from — поэтому забытую учёбу можно дописать позже.
+const BURJ = { floors: 163, perFloor: 15, dayFrom: 600, dayTo: 1320, grace: 60, skip: 5, liveMax: 240, cats: ['study', 'growth', 'work', 'sport'] };
+const school = () => S.settings.school ||= { on: true, from: '08:00', to: '14:30', days: 5 };
+const burjNorm = () => S.settings.burjNorm || 60;
+const schoolDay = k => { const s = school(), wd = dparse(k).getDay(); return s.on && wd >= 1 && wd <= +s.days && !S.burj?.off?.[k]; };
+// Минуты развития за день. То, что попало на школьные часы, не считается: в школе башня просто стоит
+function devMin(k) {
+  const s = school(), a = toMin(s.from), b = toMin(s.to), inSchool = schoolDay(k);
+  const out = (st, dur) => inSchool && st !== null ? 1 - Math.max(0, Math.min(b, st + dur) - Math.max(a, st)) / dur : 1;
+  let m = dayItems(k).filter(i => i.done && BURJ.cats.includes(i.cat)).reduce((x, i) => x + i.net * out(startMin(i.start), i.dur), 0);
+  if (S.studyNow && dayOf(S.studyNow) === k) { const d = new Date(S.studyNow), live = Math.min(BURJ.liveMax, (Date.now() - S.studyNow) / 6e4); if (live > 0) m += live * out(startMin(`${pad(d.getHours())}:${pad(d.getMinutes())}`), live); }
+  return m;
+}
+function burjDay(k) {
+  const t = today(), dev = devMin(k), safe = dev >= burjNorm();
+  let from = schoolDay(k) ? toMin(school().to) : BURJ.dayFrom; if (k === S.burj.from) from = Math.max(from, S.burj.at);
+  const to = k === t ? Math.min(nowMin(), BURJ.dayTo) : BURJ.dayTo;
+  const asleep = k === t && S.sleepNow ? (Date.now() - S.sleepNow) / 6e4 : 0;
+  const idle = Math.max(0, to - from - dev - napMin(S.sleep[k]) - asleep);
+  const loss = safe ? 0 : Math.max(0, idle - BURJ.grace) / 60 + (k < t && k > S.burj.from && !dev ? BURJ.skip : 0);
+  return { dev, safe, from, idle, gain: dev / BURJ.perFloor, loss };
+}
+function burj() {
+  const t = today();
+  if (!S.burj) { // старт: фундамент из уже сделанного, но не выше 100 этажей
+    let past = 0; for (let k = addDays(t, -180); k < t; k = addDays(k, 1)) past += devMin(k);
+    S.burj = { from: t, at: nowMin(), base: Math.round(Math.min(100, Math.max(10, past / BURJ.perFloor))), off: {} }; save();
+  }
+  const cap = x => Math.min(BURJ.floors, Math.max(0, x)); let lv = S.burj.base, start = lv, d;
+  for (let k = S.burj.from; k <= t; k = addDays(k, 1)) { start = lv; d = burjDay(k); lv = cap(lv + d.gain - d.loss); }
+  d ||= burjDay(t); const n = nowMin();
+  const state = S.studyNow ? 'build' : lv >= BURJ.floors ? 'done' : schoolDay(t) && n < d.from ? 'school' : d.safe ? 'safe' : S.sleepNow ? 'sleep' : n >= BURJ.dayTo ? 'night' : n < d.from ? 'early' : d.idle > BURJ.grace ? 'fall' : 'grace';
+  return { ...d, lv, n: Math.floor(lv + 1e-6), start, state };
+}
+const floorsTxt = n => `${n} ${plural(n, 'этаж', 'этажа', 'этажей')}`;
+const SLABS = [[-45, 11, .15], [-35, 11, .29], [-26, 11, .44], [-17, 10, .6], [16, 11, .52], [25, 11, .36], [34, 11, .21], [7, 11, .68], [-9, 18, .82], [-4, 8, .92], [-1.2, 2.4, 1]];
+function burjSvg(b) {
+  const G = 236, H = 214, C = 160, y = G - H * b.lv / BURJ.floors, fall = b.state === 'fall', build = b.state === 'build';
+  const slabs = extra => SLABS.map(([x, w, h]) => `<rect x="${C + x}" y="${G - H * h}" width="${w}" height="${H * h}" rx="${Math.min(3, w / 2)}" ${extra}/>`).join('');
+  const f = b.lv / BURJ.floors, wide = SLABS.filter(q => q[2] > f - .001), L = C + Math.min(-1, ...wide.map(q => q[0])), R = C + Math.max(1, ...wide.map(q => q[0] + q[1]));
+  const jag = fall || b.loss >= 1 ? Array.from({ length: 13 }, (_, i) => `${100 + i * 10},${(y + (i % 2 ? 7 : 0) + (i * 5) % 4).toFixed(1)}`).join(' ') : `100,${y} 220,${y}`;
+  const debris = fall ? Array.from({ length: 9 }, (_, i) => `<rect class="deb" x="${(L + (R - L) * ((i * 37) % 100) / 100).toFixed(1)}" y="${y.toFixed(1)}" width="${3 + i % 3 * 1.5}" height="${3 + i % 2 * 2}" style="--dx:${(i % 2 ? 1 : -1) * (8 + i * 4)}px;--dy:${(G - y).toFixed(0)}px;animation-delay:${(i * .31).toFixed(2)}s"/>`).join('') : '';
+  const crane = build ? `<g class="crane"><path d="M${C + 3} ${y}V${y - 22}M${C - 22} ${y - 18}H${C + 40}M${C + 3} ${y - 25}L${C - 18} ${y - 18}M${C + 3} ${y - 25}L${C + 34} ${y - 18}"/><path class="hook" d="M${C + 32} ${y - 18}v13h-4v5h8v-5h-4"/></g>` : '';
+  const rubble = b.loss >= 1 ? `<path class="rubble" d="M88 ${G}l7-7 6 3 5-8 8 5 4-4 6 11zM196 ${G}l6-9 7 4 6-7 7 6 5-3 7 9z"/>` : '';
+  return `<svg viewBox="0 0 320 250" role="img" aria-label="Бурдж-Халифа: ${b.n} из ${BURJ.floors} этажей">
+    <defs><clipPath id="bjc"><polygon points="${jag} 220,250 100,250"/></clipPath><linearGradient id="bjg" x1="0" x2="1"><stop offset="0" class="g1"/><stop offset=".45" class="g2"/><stop offset="1" class="g3"/></linearGradient>
+      <pattern id="bjw" width="5" height="6" patternUnits="userSpaceOnUse"><rect x="1" y="1.5" width="2.6" height="2.4" class="bw"/></pattern></defs>
+    <path class="city" d="M0 ${G}v-34h16v-16h14v26h12v-44h15v30h13v24h18v14zM232 ${G}v-26h14v-26h16v18h12v-40h13v52h12v-20h21v42z"/>
+    <g class="ghost">${slabs('')}</g>
+    <g clip-path="url(#bjc)" class="${fall ? 'trem' : ''}">${slabs('fill="url(#bjg)"')}${slabs('fill="url(#bjw)"')}${fall ? `<path class="crack" d="M${C - 3} ${y}l5 13-7 9 6 12-4 10M${C + 6} ${y + 4}l-4 10 5 8"/>` : ''}</g>
+    ${rubble}${debris}${crane}${b.state === 'done' ? `<circle cx="${C}" cy="${G - H}" r="3.5" class="beacon"/>` : ''}
+    <rect x="0" y="${G}" width="320" height="14" class="ground"/></svg>`;
+}
+function burjCard() {
+  const b = burj(), t = today(), sc = school(), left = BURJ.grace - b.idle;
+  const next = Math.max(1, Math.ceil((Math.floor(b.lv + 1e-6) + 1 - b.lv) * BURJ.perFloor));
+  const line = { build: b.lv >= BURJ.floors ? 'Башня достроена до шпиля' : schoolDay(t) && nowMin() >= toMin(sc.from) && nowMin() < toMin(sc.to) ? `Школьные часы не считаются — стройка начнётся после ${sc.to}` : `Стройка идёт. Новый этаж через ${next} мин`,
+    done: 'Достроена! Теперь удержи её', school: `До ${sc.to} — школа, башня в безопасности`, safe: 'Норма выполнена — сегодня башня не рушится', sleep: 'Ты спишь — башня ждёт', night: 'Стройка спит до завтра', early: `Счёт времени начнётся в ${fromMin(b.from)}`,
+    fall: 'Башня рушится: минус этаж за каждый час без дела', grace: `Начни в ближайшие ${durTxt(Math.max(1, Math.ceil(left)))}, иначе посыплются этажи` }[b.state];
+  const up = Math.floor(b.gain + 1e-6), down = Math.floor(b.loss + 1e-6);
+  const live = S.studyNow ? Math.max(0, Math.floor((Date.now() - S.studyNow) / 6e4)) : 0;
+  return `<section class="burj ${b.state}"><div class="bj-h"><span class="eyebrow">Моя Бурдж-Халифа</span><button class="btn sm line" data-act="burjSet">Правила и школа</button></div>
+    <div class="bj-scene">${burjSvg(b)}<div class="bj-n"><b class="num">${b.n}</b><small>из ${BURJ.floors} этажей</small></div>
+      <div class="bj-d">${up ? `<span class="up num">+${up}</span>` : ''}${down ? `<span class="dn num">−${down}</span>` : ''}${up || down ? '<small>сегодня</small>' : ''}</div></div>
+    <p class="bj-t">${line}</p>
+    <div class="row">${S.studyNow ? `<button class="btn gold" data-act="studyStop">Закончил · ${durTxt(live)}</button><button class="btn sm line" data-act="studyCancel">Отмена</button>` : `<button class="btn gold" data-act="studyStart">Начать учиться</button>`}${!S.studyNow && (schoolDay(t) || S.burj.off?.[t]) ? `<button class="btn sm line" data-act="schoolOff">${S.burj.off?.[t] ? 'Сегодня всё-таки школа' : 'Сегодня нет школы'}</button>` : ''}</div></section>`;
+}
+// Что изменилось с прошлого раза: обвал, рост или достроенная башня
+function burjNews() {
+  const b = burj(), was = S.burj.seen; if (was === b.n) return;
+  S.burj.seen = b.n; save();
+  if (b.n >= BURJ.floors && !S.burj.doneAt) { S.burj.doneAt = Date.now(); save(); setTimeout(() => { fireworks(); toast('Бурдж-Халифа достроена. 163 этажа!', false, 4000); }, 400); return; }
+  if (was === undefined) return;
+  if (b.n < was) { $('.burj')?.classList.add('hit'); toast(`Обвал: минус ${floorsTxt(was - b.n)}`, true, 3200); }
+  else $('.burj')?.classList.add('grew');
+}
+
 // ============ Отрисовка ============
 const app = $('#app');
 let lastTab = null, keepScroll = null;
@@ -231,6 +309,7 @@ function render() {
   const tl2 = $('.tl-scroll');
   if (tl2) { if (keepScroll !== null) tl2.scrollTop = keepScroll; else { tl2.style.scrollBehavior = 'auto'; tl2.scrollTop = Math.max(0, (tl2.dataset.focus || 0) - 90); tl2.style.scrollBehavior = ''; } }
   if (entering) window.scrollTo({ top: 0 });
+  if (tab === 'day') burjNews();
 }
 function moveRunner() {
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.ui.tab));
@@ -310,6 +389,7 @@ function vDay() {
   ${st.missed ? `<div class="verdict"><span class="mark">!</span><div><p>${esc(verdict(st.missed, d))}</p><small>Упущено: ${st.missed} ${plural(st.missed, 'дело', 'дела', 'дел')}. Сделай их — и цвет мечты вернётся.</small></div></div>`
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
   ${st.open ? `<button class="perfect" data-act="tab" data-v="trophy"><span>★</span>Все этажи горят — идеальный день</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до вершины</span></span></div>` : ''}
+  ${burjCard()}
   ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Подвести итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
   ${sleepCard(k)}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
@@ -495,6 +575,7 @@ const ACH = [
   { id: 'study100', icon: '🎓', name: 'Профессор', desc: '100 часов учёбы', ok: s => s.study >= 6000 },
   { id: 'sport10', icon: '💪', name: 'Атлет', desc: '10 тренировок', ok: s => s.sportN >= 10 },
   { id: 'word5', icon: '🤝', name: 'Человек слова', desc: 'Сдержать 5 обещаний', ok: s => s.kept >= 5 },
+  { id: 'burj', icon: '🏗️', name: 'Архитектор', desc: 'Достроить свою Бурдж-Халифу', ok: () => !!S.burj?.doneAt },
   { id: 'sleep7', icon: '😴', name: 'Режим', desc: '7 ночей подряд высыпаться', ok: s => s.sleepRun >= 7 },
   { id: 'step', icon: '✨', name: 'Мечтатель', desc: 'Сделать шаг к мечте', ok: s => s.steps >= 1 },
   { id: 'dream', icon: '🏆', name: 'Мечта сбылась', desc: 'Исполнить мечту', ok: s => s.dreamDone },
@@ -822,6 +903,18 @@ function renderSheet(keep) {
       <div class="grid2"><label class="field"><span>Лёг</span><input class="inp" type="time" id="fBed" value="${esc(d._fBed ?? r.bed ?? '23:00')}"></label>
       <label class="field"><span>Проснулся</span><input class="inp" type="time" id="fWake" value="${esc(d._fWake ?? r.wake ?? '07:00')}"></label></div>
       ${sheetBtns(!!spanMin(S.sleep[d.k]))}`;
+  } else if (sheet.type === 'burj') {
+    const sc = school(); d.sOn ??= sc.on ? '1' : '0'; d.sDays ??= String(sc.days); d.norm ??= String(burjNorm());
+    html = `<h3>Моя Бурдж-Халифа</h3>
+      <div class="bj-rules"><p><b>Строится.</b> Каждые ${BURJ.perFloor} минут учёбы, развития, работы или спорта — плюс этаж. Нужны сделанные дела или кнопка «Начать учиться».</p>
+      <p><b>Рушится.</b> Первый свободный час — запас, потом минус этаж за каждый час без дела, до ${fromMin(BURJ.dayTo)}. Пропустил весь день — ещё минус ${BURJ.skip}.</p>
+      <p><b>Не рушится</b> в школьные часы, во время сна и после дневной нормы.</p></div>
+      <div class="field"><span>Школа</span><div class="opts">${opt('sOn', '1', 'Учусь в школе', d.sOn === '1')}${opt('sOn', '0', 'Каникулы', d.sOn === '0')}</div></div>
+      ${d.sOn === '1' ? `<div class="grid2"><label class="field"><span>Начало школы</span><input class="inp" type="time" id="fSchFrom" value="${esc(sc.from)}"></label>
+      <label class="field"><span>Конец школы</span><input class="inp" type="time" id="fSchTo" value="${esc(sc.to)}"></label></div>
+      <div class="field"><span>Школьные дни</span><div class="opts">${opt('sDays', '5', 'Пн–Пт', d.sDays === '5')}${opt('sDays', '6', 'Пн–Сб', d.sDays === '6')}</div></div>` : ''}
+      <div class="field"><span>Дневная норма</span><div class="opts">${[30, 60, 90, 120, 180].map(m => opt('norm', String(m), durTxt(m), d.norm === String(m))).join('')}</div></div>
+      ${sheetBtns(false)}`;
   } else if (sheet.type === 'nap') {
     const n = d.i !== undefined ? S.sleep[d.k]?.naps?.[d.i] : null; const days = [d.k, today(), addDays(today(), -1)].filter((x, i, a) => a.indexOf(x) === i);
     html = `<h3>${n ? 'Изменить дневной сон' : 'Дневной сон'}</h3>
@@ -912,6 +1005,11 @@ function sheetSave() {
     const x = { bed: d._fBed, wake: d._fWake }, naps = S.sleep[d.k]?.naps;
     if (naps?.some(n => sleepOverlap(n, x))) return toast('Это время пересекается с дневным сном', true);
     S.sleep[d.k] = { ...x, ...(naps?.length ? { naps } : {}) }; toast(`Сон: ${durTxt(sleepMin(S.sleep[d.k]))}`);
+  } else if (t === 'burj') {
+    const sc = school(), from = d._fSchFrom || sc.from, to = d._fSchTo || sc.to;
+    if (d.sOn === '1' && toMin(to) <= toMin(from)) return toast('Школа должна заканчиваться позже, чем начинается', true);
+    const b0 = burj(); if (S.burj.from !== today()) Object.assign(S.burj, { base: b0.start, from: today(), at: 0 }); // новые правила — только с сегодняшнего дня
+    S.settings.school = { on: d.sOn === '1', from, to, days: +d.sDays }; S.settings.burjNorm = +d.norm;
   } else if (t === 'nap') {
     if (!d._fBed || !d._fWake) return toast('Впиши, во сколько уснул и проснулся', true);
     const x = { bed: d._fBed, wake: d._fWake }; if (!spanMin(x)) return toast('Сон должен быть дольше 15 минут', true);
@@ -1002,6 +1100,14 @@ document.addEventListener('click', e => {
     case 'wakeUp': { if (Date.now() - S.sleepNow < 15 * 6e4) { S.sleepNow = null; save(); render(); toast('Меньше 15 минут — сон не записан'); break; } const b = new Date(S.sleepNow), w = new Date(); const tm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`; const x = { bed: tm(b), wake: tm(w) };
       const k = isDayNap(x) ? today() : dkey(w); // ночь — на день, в который проснулся, даже если встал до 04:00
       const plus = addSleep(k, x); S.sleepNow = null; save(); render(); toast(plus ? `Плюс ${durTxt(spanMin(x))}. Всего сна: ${durTxt(sleepMin(S.sleep[k]))}` : `Доброе утро. Сон: ${durTxt(sleepMin(S.sleep[k]))}`); break; }
+    case 'burjSet': openSheet('burj'); break;
+    case 'schoolOff': { burj(); const o = S.burj.off ||= {}; if (o[today()]) delete o[today()]; else o[today()] = true; save(); render(); break; }
+    case 'studyStart': S.studyNow = Date.now(); save(); render(); toast('Стройка началась'); break;
+    case 'studyCancel': S.studyNow = null; save(); render(); break;
+    case 'studyStop': { const st = S.studyNow, dur = Math.min(1439, Math.floor((Date.now() - st) / 6e4)); S.studyNow = null;
+      if (dur < 5) { save(); render(); toast('Меньше 5 минут — не записано'); break; }
+      const b = new Date(st), task = { id: uid(), created: Date.now(), title: 'Учёба', cat: 'study', scope: 'day', date: dayOf(st), start: `${pad(b.getHours())}:${pad(b.getMinutes())}`, dur, done: true, doneAt: Date.now(), key: false, logged: true };
+      S.tasks.push(task); save(); render(); openItem('task', task.id); toast(dur > BURJ.liveMax ? 'Записано. Проверь время: вышло больше 4 часов' : `Записано ${durTxt(dur)}. Можно уточнить название и перерывы`, false, 3200); break; }
     case 'napEdit': openSheet('nap', { k: v || today(), ...(a.dataset.i !== undefined ? { i: +a.dataset.i } : {}) }); break;
     case 'sleepEdit': openSheet('sleep', { k: v || today() }); break;
     case 'skyDay': case 'ach': toast(a.dataset.t, false, 3200); break;
