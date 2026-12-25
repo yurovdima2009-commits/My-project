@@ -242,7 +242,7 @@ function towerSvg(total, done, allDone) {
   </svg>`;
 }
 
-// ============ Бурдж-Халифа: строится, пока время занято делом, и тает в пустых промежутках ============
+// ============ Бурдж-Халифа: строится, пока время занято делом, и рушится в пустых промежутках ============
 // Высота не хранится, а каждый раз считается по плану с S.burj.from — поэтому забытое дело можно дописать позже.
 const BURJ = { floors: 163, perFloor: 15, dayFrom: 600, noInfo: 900, dayTo: '22:00', minGap: 15, skip: 5 };
 const schoolAt = k => { const s = S.school[k]; return s && !s.off ? { a: toMin(s.from), b: toMin(s.to) } : null; };
@@ -253,7 +253,7 @@ function freeFrom(k) {
   const w = spanMin(S.sleep[k]) ? toMin(S.sleep[k].wake) : 0;
   return Math.max(!S.school[k] && !isWeekend(k) ? BURJ.noInfo : BURJ.dayFrom, w < 18 * 60 ? w : 0);
 }
-// Флажок «конец дня»: S.finish[день] = '23:00'. После него башня не тает. Не поставил — берётся последний прошлый
+// Флажок «конец дня»: S.finish[день] = '23:00'. После него башня не рушится. Не поставил — берётся последний прошлый
 const finishAt = k => S.finish[k] || S.finish[Object.keys(S.finish).filter(x => x < k).sort().pop()] || BURJ.dayTo;
 function finishMin(k) { // лёг раньше флажка — день закончился тогда, когда лёг
   const f = startMin(finishAt(k)), n = S.sleep[addDays(k, 1)], bed = spanMin(n) ? startMin(n.bed) : 0;
@@ -298,12 +298,14 @@ const SLABS = [[-37, 9, .13], [29, 9, .18], [-31, 9, .25], [23, 9, .31], [-25, 9
 const burjSky = () => { const m = S.settings.theme || 'auto'; return m === 'light' ? 'day' : m === 'dark' ? 'night' : TOD(); };
 function burjSvg(b) {
   const G = 250, H = 218, C = 160, y = G - H * b.lv / BURJ.floors, fall = b.state === 'fall', build = b.state === 'build', done = b.state === 'done', sky = burjSky();
-  const lost = Math.min(H, H * b.loss / BURJ.floors), soft = fall ? 34 : 0;
   const slabs = SLABS.map(([x, w, h]) => `<rect x="${C + x}" y="${G - H * h}" width="${w}" height="${H * h + 12}" rx="${w / 2}"/>`).join('');
   const stars = sky === 'night' ? [[24, 92], [52, 60], [88, 102], [112, 40], [206, 34], [232, 78], [262, 104], [292, 86], [300, 130], [70, 132]].map(([x, q], n) => `<circle cx="${x}" cy="${q}" r="${n % 3 ? .8 : 1.3}"/>`).join('') : '';
   const orb = sky === 'night' ? '<circle cx="262" cy="150" r="11" class="orb"/>' : `<circle cx="${sky === 'sunset' ? 76 : 254}" cy="${sky === 'sunset' ? 214 : 150}" r="${sky === 'sunset' ? 20 : 13}" class="orb"/>`;
   const palm = (x, k) => `<g transform="translate(${x} ${G}) scale(${k} 1)"><path d="M0 1C1-7 0-13 2-19" class="trunk"/><path d="M2-19c-4-4-9-3-11 1 4-2 7-2 11-1 -3 1-6 4-6 8 3-4 5-6 6-8 1 3 4 5 7 8 0-4-3-7-7-8 4-1 8 0 10 2-1-5-6-6-10-2z" class="leaf"/></g>`;
-  const mist = fall ? `<g class="mist" filter="url(#bjb)"><g class="m1"><ellipse cx="${C - 8}" cy="${y + 12}" rx="36" ry="8"/><ellipse cx="${C + 40}" cy="${y + 2}" rx="34" ry="6"/></g><g class="m2"><ellipse cx="${C + 20}" cy="${y + 22}" rx="52" ry="7"/><ellipse cx="${C - 24}" cy="${y + 28}" rx="26" ry="5"/></g></g>` : '';
+  // Обломанный верх: неровный край, трещины вниз и погасшие окна под ним
+  const broken = b.lv > 0 && (fall || (b.loss >= 1 && !build && !done)), J = [0, 9, 3, 13, 6, 1, 11, 4, 14, 7, 2, 10, 5, 12, 3];
+  const edge = broken ? `<polygon points="${J.map((q, n) => `${(C - 42 + n * 6)},${(y + q).toFixed(1)}`).join(' ')} ${C + 42},300 ${C - 42},300" fill="#fff"/>` : `<rect y="${y}" width="320" height="${300 - y}" fill="#fff"/>`;
+  const cracks = broken ? `<rect y="${y}" width="320" height="30" fill="url(#bjdark)"/><path class="crack" d="M${C - 5} ${y + 2}l4 9-6 8 5 10-4 8 3 7M${C + 5} ${y + 8}l-4 8 5 7-3 9M${C - 17} ${y + 8}l4 8-3 7 4 6M${C + 18} ${y + 9}l-4 7 3 8"/>` : '';
   const crane = build ? `<path class="crane" d="M${C + 4} ${y}V${y - 20}M${C - 14} ${y - 15}H${C + 32}M${C + 4} ${y - 20}L${C - 12} ${y - 15}M${C + 4} ${y - 20}L${C + 28} ${y - 15}M${C + 27} ${y - 15}v9"/>` : '';
   const jets = build || done ? `<g class="jets">${[-58, -46, -34, 34, 46, 58].map((x, n) => `<path d="M${C + x} 268q${x < 0 ? 5 : -5} ${-26 + (n % 3) * 5} ${x < 0 ? 11 : -11} 0"/>`).join('')}</g>` : '';
   return `<svg viewBox="0 0 320 300" class="sky-${sky}" role="img" aria-label="Бурдж-Халифа: ${b.n} из ${BURJ.floors} этажей">
@@ -311,18 +313,17 @@ function burjSvg(b) {
       <linearGradient id="bjsky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="s1"/><stop offset=".55" class="s2"/><stop offset="1" class="s3"/></linearGradient>
       <linearGradient id="bjwater" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="w1"/><stop offset="1" class="w2"/></linearGradient>
       <linearGradient id="bjg" x1="0" x2="1"><stop offset="0" class="g1"/><stop offset=".38" class="g2"/><stop offset="1" class="g3"/></linearGradient>
-      <linearGradient id="bjm" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y - .01}" y2="${y + soft}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <linearGradient id="bjdark" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0f2436" stop-opacity=".6"/><stop offset="1" stop-color="#0f2436" stop-opacity="0"/></linearGradient>
       <linearGradient id="bjr" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${G}" y2="300"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <mask id="bjh" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="300"><rect x="0" y="0" width="320" height="300" fill="url(#bjm)"/></mask>
+      <mask id="bjh" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="300">${edge}</mask>
       <mask id="bjf" maskUnits="userSpaceOnUse" x="0" y="${G}" width="320" height="50"><rect x="0" y="${G}" width="320" height="50" fill="url(#bjr)"/></mask>
-      <pattern id="bjw" width="9" height="11" patternUnits="userSpaceOnUse"><path d="M0 2.5h9M0 6.2h9M0 9.9h9" class="fl"/><g class="lit"><rect x="1" y="3.3" width="1.6" height="2"/><rect x="5.6" y="3.3" width="1.6" height="2" opacity=".55"/><rect x="3.2" y="7" width="1.6" height="2" opacity=".85"/><rect x="7.4" y="7" width="1.3" height="2" opacity=".4"/><rect x="1.6" y=".1" width="1.6" height="1.7" opacity=".5"/><rect x="6.2" y=".1" width="1.6" height="1.7"/></g></pattern>
-      <filter id="bjb" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+      <pattern id="bjw" width="9" height="11" patternUnits="userSpaceOnUse"><path d="M0 2.5h9M0 6.2h9M0 9.9h9" class="fl"/><g class="lit"><rect x="1" y="3.3" width="1.6" height="2"/><rect x="5.6" y="3.3" width="1.6" height="2" opacity=".55"/><rect x="3.2" y="7" width="1.6" height="2" opacity=".85"/><rect x="7.4" y="7" width="1.3" height="2" opacity=".4"/><rect x="1.6" y=".1" width="1.6" height="1.7" opacity=".5"/><rect x="6.2" y=".1" width="1.6" height="1.7"/></g></pattern></defs>
     <rect width="320" height="${G}" fill="url(#bjsky)"/><g class="stars">${stars}</g>${orb}
     <path class="far" d="M0 ${G}v-38h11v-18h9v28h13v-44l4-8 4 8v50h12v-26h14v36h13v-20h11v32zM229 ${G}v-30h12v-22h12v34h10v-50l5-9 5 9v44h13v-22h12v30h12v-16h10v32z"/>
     <path class="near" d="M0 ${G}v-20h16v-14h12v22h16v-12h14v16h20v8zM246 ${G}v-10h18v-15h13v17h12v-24h13v16h18v16z"/>
-    <g clip-path="url(#bjl)"><rect width="320" height="${G}" clip-path="url(#bjs)" class="ghost"/>${lost >= 1 ? `<rect y="${y - lost}" width="320" height="${lost + soft}" clip-path="url(#bjs)" class="lost"/>` : ''}
-      <g id="bjt" mask="url(#bjh)"><g fill="url(#bjg)" class="body">${slabs}</g><g clip-path="url(#bjs)"><rect width="320" height="${G}" fill="url(#bjw)"/>${[.16, .34, .52, .7].map(q => `<rect x="110" y="${G - H * q}" width="100" height="2.6" class="belt"/>`).join('')}</g></g></g>
-    ${build && b.lv < BURJ.floors ? `<rect y="${y - 1}" width="320" height="2.4" clip-path="url(#bjs)" class="edge"/>` : ''}${mist}${crane}
+    <g clip-path="url(#bjl)"><rect width="320" height="${G}" clip-path="url(#bjs)" class="ghost"/>
+      <g id="bjt" mask="url(#bjh)"><g fill="url(#bjg)" class="body">${slabs}</g><g clip-path="url(#bjs)"><rect width="320" height="${G}" fill="url(#bjw)"/>${[.16, .34, .52, .7].map(q => `<rect x="110" y="${G - H * q}" width="100" height="2.6" class="belt"/>`).join('')}${cracks}</g></g></g>
+    ${build && b.lv < BURJ.floors ? `<rect y="${y - 1}" width="320" height="2.4" clip-path="url(#bjs)" class="edge"/>` : ''}${crane}
     <rect y="${G}" width="320" height="50" fill="url(#bjwater)"/><g mask="url(#bjf)"><use href="#bjt" transform="matrix(1 0 0 -1 0 ${2 * G})"/></g>
     <path class="wave" d="M34 263h38M104 272h26M186 266h34M244 276h42M60 285h52M172 288h36"/>${jets}
     <path class="bank" d="M0 ${G - 1}h320v3H0zM112 ${G - 4}h96v4h-96z"/>${palm(92, 1)}${palm(80, -.8)}${palm(230, -1)}${palm(243, .8)}
@@ -334,7 +335,7 @@ function burjCard() {
   const line = { build: b.live && (b.lv >= BURJ.floors ? 'Башня достроена до шпиля' : `Строится: «${esc(b.live.title)}». Новый этаж через ${next} мин`),
     rest: 'Отдых по плану — башня стоит', done: 'Достроена! Теперь удержи её', school: `Школа. Свободен с ${free} — тогда и начнётся стройка`, ask: 'Впиши, до скольки сегодня школа, — башня поймёт, когда ты свободен',
     sleep: 'Ты спишь — башня ждёт', night: `День закончен в ${fromMin(finishMin(t))} — башня стоит до завтра`, early: `Счёт времени начнётся в ${free}`, safe: 'Время занято делом — башня цела',
-    fall: `Верхние этажи тают в тумане: ${durTxt(Math.round(b.tail))} ничем не заполнено`, grace: `Впиши, чем занят: через ${Math.max(1, Math.ceil(BURJ.minGap - b.tail))} мин начнёт таять` }[b.state];
+    fall: `Башня рушится · пусто ${durTxt(Math.round(b.tail))}`, grace: `Впиши, чем занят: через ${Math.max(1, Math.ceil(BURJ.minGap - b.tail))} мин начнёт рушиться` }[b.state];
   const up = Math.floor(b.gain + 1e-6), down = Math.floor(b.loss + 1e-6), gap = b.gaps[b.gaps.length - 1];
   const fill = gap ? `<button class="btn ${b.state === 'fall' ? 'gold' : 'sm line'}" data-act="fillGap" data-v="${t}" data-s="${Math.round(gap[0])}" data-e="${Math.round(gap[1])}">Вписать, что делал</button>` : '';
   const now = ['build', 'rest', 'school', 'sleep', 'ask'].includes(b.state) ? '' : `<button class="btn ${b.state === 'fall' ? 'sm line' : 'gold'}" data-act="planNow">Вписать дело на сейчас</button>`;
@@ -349,7 +350,7 @@ function schoolRow(k) {
   const s = S.school[k];
   return `<div class="school"><div><b>${!s ? 'Школа не вписана' : s.off ? 'Без школы' : `Школа ${s.from}–${s.to}`}</b><small>${!s ? (k < today() ? 'на этот день' : 'впиши время или отметь, что её нет') : `свободен с ${fromMin(freeFrom(k))}`}</small></div>
     ${s ? '' : `<button class="btn sm line" data-act="schoolNone" data-v="${k}">Нет школы</button>`}<button class="btn sm ${s ? 'line' : 'gold'}" data-act="schoolEdit" data-v="${k}">${s ? 'Изменить' : 'Вписать'}</button></div>
-    <div class="school"><div><b>🚩 Конец дня ${finishAt(k)}</b><small>после флажка башня не тает</small></div><button class="btn sm line" data-act="finishEdit" data-v="${k}">Изменить</button></div>`;
+    <div class="school"><div><b>🚩 Конец дня ${finishAt(k)}</b><small>после флажка башня не рушится</small></div><button class="btn sm line" data-act="finishEdit" data-v="${k}">Изменить</button></div>`;
 }
 // Что изменилось с прошлого раза: обвал, рост или достроенная башня
 function burjNews() {
@@ -357,7 +358,7 @@ function burjNews() {
   S.burj.seen = b.n; save();
   if (b.n >= BURJ.floors && !S.burj.doneAt) { S.burj.doneAt = Date.now(); save(); setTimeout(() => { fireworks(); toast('Бурдж-Халифа достроена. 163 этажа!', false, 4000); }, 400); return; }
   if (was === undefined) return;
-  if (b.n < was) toast(`Туман забрал ${floorsTxt(was - b.n)}`, false, 3200);
+  if (b.n < was) toast(`Минус ${floorsTxt(was - b.n)}`, false, 3200);
   else $('.burj')?.classList.add('grew');
 }
 
@@ -413,7 +414,7 @@ function timeline(k) {
   }).join('');
   burjInit(); const gaps = k <= today() && k >= S.burj.from ? burjDay(k).gaps : [];
   const bg = (sc ? `<button class="tl-school" data-act="schoolEdit" data-v="${k}" style="top:${top(sc.a) + 1}px;height:${(sc.b - sc.a) * PX - 2}px"><b>Школа</b><small>${S.school[k].from}–${S.school[k].to} · свободен с ${S.school[k].to}</small></button>` : '')
-    + gaps.map(([a, b]) => `<button class="tl-gap ${b - a < 40 ? 'short' : ''}" data-act="fillGap" data-v="${k}" data-s="${Math.round(a)}" data-e="${Math.round(b)}" style="top:${top(a) + 1}px;height:${(b - a) * PX - 2}px"><b>Пусто ${durTxt(Math.round(b - a))}</b><small>башня тает · нажми и впиши, что делал</small></button>`).join('');
+    + gaps.map(([a, b]) => `<button class="tl-gap ${b - a < 40 ? 'short' : ''}" data-act="fillGap" data-v="${k}" data-s="${Math.round(a)}" data-e="${Math.round(b)}" style="top:${top(a) + 1}px;height:${(b - a) * PX - 2}px"><b>Пусто ${durTxt(Math.round(b - a))}</b><small>башня рушится · нажми и впиши, что делал</small></button>`).join('');
   const flag = `<button class="tl-flag" data-act="finishEdit" data-v="${k}" style="top:${top(fin)}px"><span>🚩 Конец дня ${finishAt(k)}</span></button>`;
   const focus = isToday ? top(nm) : (out[0] ? top(out[0].s) : top(9 * 60));
   return `<div class="timeline"><div class="tl-scroll" data-focus="${focus}"><div class="tl-grid" style="height:${(h1 - h0) * 64 + 16}px;margin-top:12px" data-h0="${h0}" data-day="${k}">
@@ -974,14 +975,14 @@ function renderSheet(keep) {
     html = `<h3>Моя Бурдж-Халифа</h3>
       <div class="bj-rules"><p><b>Когда свободен.</b> Каждый день впиши в расписании, до скольки школа. После неё начинается твоё время. Без школы — с ${fromMin(BURJ.dayFrom)} или когда проснулся. Не вписал — в будни считаю с ${fromMin(BURJ.noInfo)}.</p>
       <p><b>Строится,</b> пока время занято делом из плана: каждые ${BURJ.perFloor} минут — плюс этаж. Когда закончил, поставь галочку, иначе время станет пустым.</p>
-      <p><b>Тает</b> в пустых промежутках от ${BURJ.minGap} минут: минус этаж за час, но только до флажка «Конец дня». За день совсем без дел — ещё минус ${BURJ.skip}.</p>
+      <p><b>Рушится</b> в пустых промежутках от ${BURJ.minGap} минут: минус этаж за час, но только до флажка «Конец дня». За день совсем без дел — ещё минус ${BURJ.skip}.</p>
       <p><b>Стоит</b> после флажка 🚩, в школе, во время сна и отдыха, вписанного в план. Забыл вписать дело — допиши позже, этажи вернутся.</p></div>
       <div class="row end"><button class="btn gold" data-act="sheetClose">Понятно</button></div>`;
   } else if (sheet.type === 'finish') {
     html = `<h3>🚩 Конец дня · ${esc(fmtShort(d.k))}</h3>
       <label class="field"><span>Во сколько заканчиваешь и идёшь спать</span><input class="inp" type="time" id="fFinish" value="${esc(finishAt(d.k))}"></label>
       ${d.k === today() ? '<button class="btn line block" style="margin:-4px 0 12px" data-act="finishNow">Закончить день сейчас</button>' : ''}
-      <div class="slp-sub">После флажка башня не тает, а дела всё равно строят. На следующие дни флажок останется на этом времени, пока не переставишь.</div>
+      <div class="slp-sub">После флажка башня не рушится, а дела всё равно строят. На следующие дни флажок останется на этом времени, пока не переставишь.</div>
       ${sheetBtns(false)}`;
   } else if (sheet.type === 'school') {
     const cur = S.school[d.k]; const last = Object.keys(S.school).filter(x => !S.school[x].off).sort().reverse().map(x => S.school[x])[0];
