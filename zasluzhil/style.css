@@ -519,3 +519,5 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .sum-study { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 13px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, #257de0 35%, transparent); background: color-mix(in srgb, #257de0 11%, var(--card)); font-size: 12.5px; color: var(--muted); }
 .sum-study small { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
 .sum-study b { font: 400 28px/1.1 var(--display); color: var(--sky); white-space: nowrap; }
+.tl-flag { position: absolute; left: 0; right: 0; height: 26px; margin-top: -1px; padding: 0; border: 0; border-top: 2px solid var(--sea); background: transparent; z-index: 3; text-align: right; }
+.tl-flag span { display: inline-block; padding: 2px 9px 3px; border-radius: 0 0 9px 9px; background: var(--sea); color: var(--on-accent); font-size: 11.5px; font-weight: 600; }
