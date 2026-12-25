@@ -305,7 +305,12 @@ function burjSvg(b) {
   // Обломанный верх: неровный край, трещины вниз и погасшие окна под ним
   const broken = b.lv > 0 && (fall || (b.loss >= 1 && !build && !done)), J = [0, 9, 3, 13, 6, 1, 11, 4, 14, 7, 2, 10, 5, 12, 3];
   const edge = broken ? `<polygon points="${J.map((q, n) => `${(C - 42 + n * 6)},${(y + q).toFixed(1)}`).join(' ')} ${C + 42},300 ${C - 42},300" fill="#fff"/>` : `<rect y="${y}" width="320" height="${300 - y}" fill="#fff"/>`;
-  const cracks = broken ? `<rect y="${y}" width="320" height="30" fill="url(#bjdark)"/><path class="crack" d="M${C - 5} ${y + 2}l4 9-6 8 5 10-4 8 3 7M${C + 5} ${y + 8}l-4 8 5 7-3 9M${C - 17} ${y + 8}l4 8-3 7 4 6M${C + 18} ${y + 9}l-4 7 3 8"/>` : '';
+  const cracks = broken ? `<rect y="${y}" width="320" height="30" fill="url(#bjdark)"/><path class="crack ${fall ? 'glow' : ''}" d="M${C - 5} ${y + 2}l4 9-6 8 5 10-4 8 3 7M${C + 5} ${y + 8}l-4 8 5 7-3 9M${C - 17} ${y + 8}l4 8-3 7 4 6M${C + 18} ${y + 9}l-4 7 3 8"/>` : '';
+  // Башня рассыпается в песок пустыни: струйки из облома, дюны у подножия и метка с отсчётом
+  const f = b.lv / BURJ.floors, wide = SLABS.filter(q => q[2] > f - .001), L = C + Math.min(-1, ...wide.map(q => q[0])), R = C + Math.max(1, ...wide.map(q => q[0] + q[1]));
+  const sand = fall && b.lv > 0 ? [[L + 1, 5], [L + (R - L) * .34, 9], [L + (R - L) * .7, 4], [R - 1, 8]].map(([x, q], n) => `<path class="sand" d="M${x.toFixed(1)} ${(y + q).toFixed(1)}V${G}"/><path class="grain g${n}" d="M${x.toFixed(1)} ${(y + q).toFixed(1)}V${G}"/>`).join('') : '';
+  const dh = 7 + Math.min(17, b.loss * 1.6), dunes = b.loss >= 1 && !done ? `<path class="dune" d="M98 ${G}q20 ${-dh * .5} 32 ${-dh} q16 ${dh * .7} 30 ${dh * .75} q14 ${-dh * .1} 26 ${-dh * .6} q14 ${dh * .55} 36 ${dh * .85}z"/><path class="dune2" d="M130 ${G - dh}q16 ${dh * .7} 30 ${dh * .75} l-6 ${dh * .25}h-22q4 ${-dh * .5} -2 ${-dh}z"/>` : '';
+  const ty = Math.max(126, Math.min(196, y + 4)), lead = fall && b.lv > 0 ? `<path class="lead" d="M${R + 3} ${y + 6}L${Math.max(R + 12, 206)} ${ty}H216"/><circle cx="${R + 3}" cy="${y + 6}" r="2.2" class="dot"/>` : '';
   const crane = build ? `<path class="crane" d="M${C + 4} ${y}V${y - 20}M${C - 14} ${y - 15}H${C + 32}M${C + 4} ${y - 20}L${C - 12} ${y - 15}M${C + 4} ${y - 20}L${C + 28} ${y - 15}M${C + 27} ${y - 15}v9"/>` : '';
   const jets = build || done ? `<g class="jets">${[-58, -46, -34, 34, 46, 58].map((x, n) => `<path d="M${C + x} 268q${x < 0 ? 5 : -5} ${-26 + (n % 3) * 5} ${x < 0 ? 11 : -11} 0"/>`).join('')}</g>` : '';
   return `<svg viewBox="0 0 320 300" class="sky-${sky}" role="img" aria-label="Бурдж-Халифа: ${b.n} из ${BURJ.floors} этажей">
@@ -326,7 +331,7 @@ function burjSvg(b) {
     ${build && b.lv < BURJ.floors ? `<rect y="${y - 1}" width="320" height="2.4" clip-path="url(#bjs)" class="edge"/>` : ''}${crane}
     <rect y="${G}" width="320" height="50" fill="url(#bjwater)"/><g mask="url(#bjf)"><use href="#bjt" transform="matrix(1 0 0 -1 0 ${2 * G})"/></g>
     <path class="wave" d="M34 263h38M104 272h26M186 266h34M244 276h42M60 285h52M172 288h36"/>${jets}
-    <path class="bank" d="M0 ${G - 1}h320v3H0zM112 ${G - 4}h96v4h-96z"/>${palm(92, 1)}${palm(80, -.8)}${palm(230, -1)}${palm(243, .8)}
+    <path class="bank" d="M0 ${G - 1}h320v3H0zM112 ${G - 4}h96v4h-96z"/>${palm(92, 1)}${palm(80, -.8)}${palm(230, -1)}${palm(243, .8)}${sand}${dunes}${lead}
     ${done ? `<circle cx="${C}" cy="${G - H}" r="7" class="halo"/><circle cx="${C}" cy="${G - H}" r="2.4" class="beacon"/>` : ''}</svg>`;
 }
 function burjCard() {
@@ -335,14 +340,15 @@ function burjCard() {
   const line = { build: b.live && (b.lv >= BURJ.floors ? 'Башня достроена до шпиля' : `Строится: «${esc(b.live.title)}». Новый этаж через ${next} мин`),
     rest: 'Отдых по плану — башня стоит', done: 'Достроена! Теперь удержи её', school: `Школа. Свободен с ${free} — тогда и начнётся стройка`, ask: 'Впиши, до скольки сегодня школа, — башня поймёт, когда ты свободен',
     sleep: 'Ты спишь — башня ждёт', night: `День закончен в ${fromMin(finishMin(t))} — башня стоит до завтра`, early: `Счёт времени начнётся в ${free}`, safe: 'Время занято делом — башня цела',
-    fall: `Башня рушится · пусто ${durTxt(Math.round(b.tail))}`, grace: `Впиши, чем занят: через ${Math.max(1, Math.ceil(BURJ.minGap - b.tail))} мин начнёт рушиться` }[b.state];
+    fall: 'От башни остался один песок. Впиши дело — и начнёшь заново', grace: `Впиши, чем занят: через ${Math.max(1, Math.ceil(BURJ.minGap - b.tail))} мин начнёт рушиться` }[b.state];
   const up = Math.floor(b.gain + 1e-6), down = Math.floor(b.loss + 1e-6), gap = b.gaps[b.gaps.length - 1];
   const fill = gap ? `<button class="btn ${b.state === 'fall' ? 'gold' : 'sm line'}" data-act="fillGap" data-v="${t}" data-s="${Math.round(gap[0])}" data-e="${Math.round(gap[1])}">Вписать, что делал</button>` : '';
   const now = ['build', 'rest', 'school', 'sleep', 'ask'].includes(b.state) ? '' : `<button class="btn ${b.state === 'fall' ? 'sm line' : 'gold'}" data-act="planNow">Вписать дело на сейчас</button>`;
   return `<section class="burj ${b.state}"><div class="bj-h"><span class="eyebrow">Моя Бурдж-Халифа</span><button class="btn sm line" data-act="burjSet">Правила</button></div>
     <div class="bj-scene sc-${burjSky()}">${burjSvg(b)}<div class="bj-n"><b class="num">${b.n}</b><small>из ${BURJ.floors} этажей</small></div>
-      <div class="bj-d">${up ? `<span class="up num">+${up}</span>` : ''}${down ? `<span class="dn num">−${down}</span>` : ''}${up || down ? '<small>сегодня</small>' : ''}</div></div>
-    <p class="bj-t">${line}</p>${b.forgot ? `<p class="bj-f">«${esc(b.forgot.title)}» не отмечено — это время считается пустым. Сделал? Поставь галочку в расписании.</p>` : ''}
+      <div class="bj-d">${up ? `<span class="up num">+${up}</span>` : ''}${down ? `<span class="dn num">−${down}</span>` : ''}${up || down ? '<small>сегодня</small>' : ''}</div>
+      ${b.state === 'fall' && b.lv > 0 ? `<div class="bj-tag" style="top:${(Math.max(126, Math.min(196, 254 - 218 * b.lv / BURJ.floors)) / 3).toFixed(1)}%"><b>Рушится</b><small>−1 этаж через <span class="num">${Math.max(1, Math.ceil((b.lv - b.n) * 60 - 1e-6))} мин</span></small></div>` : ''}</div>
+    ${b.state === 'fall' && b.lv > 0 ? '<div style="height:12px"></div>' : `<p class="bj-t">${line}</p>`}${b.forgot ? `<p class="bj-f">«${esc(b.forgot.title)}» не отмечено — это время считается пустым. Сделал? Поставь галочку в расписании.</p>` : ''}
     <div class="row">${b.state === 'ask' ? `<button class="btn gold" data-act="schoolEdit" data-v="${t}">Вписать школу</button>` : ''}${b.state === 'fall' ? fill + now : now + fill}<button class="btn sm line" data-act="finishEdit" data-v="${t}">🚩 Конец дня ${finishAt(t)}</button></div></section>`;
 }
 // Школа на конкретный день: только показывает, со скольки свободен, в итоги не идёт

@@ -502,6 +502,20 @@ textarea.inp { min-height: 84px; resize: vertical; }
 .sky-night .leaf { fill: #143a3c !important; } .sky-night .trunk { stroke: #14202f !important; }
 .burj .beacon { fill: #fff3cf; } .burj .halo { fill: #ffd76a; fill-opacity: .45; }
 .view .burj.grew .bj-n b { animation: bjGrew .8s var(--ease) !important; transform-origin: left top; }
+.burj .sand { stroke: #f3cf94; stroke-opacity: .45; stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.burj .grain { stroke: #ffe3b0; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: .1 7 .1 11 .1 5; fill: none; }
+.burj .dune { fill: #e9c288; } .burj .dune2 { fill: #c9995c; fill-opacity: .55; }
+.sky-night .dune { fill: #8d7a68 !important; } .sky-night .dune2 { fill: #4f4650 !important; } .sky-night .sand { stroke: #d8b37c !important; }
+.burj .crack.glow { stroke: #ffb03b; stroke-opacity: 1; stroke-width: 1.7; }
+.burj .lead { fill: none; stroke: currentColor; stroke-width: 1; stroke-opacity: .7; } .burj .dot { fill: #ffb03b; stroke: #fff; stroke-width: .8; }
+.bj-tag { position: absolute; left: 67.5%; right: 8px; transform: translateY(-50%); padding: 6px 9px 7px; border-radius: 11px; background: rgba(255,255,255,.82); color: #12304a; line-height: 1.25; }
+.bj-tag b { display: block; font-size: 12.5px; font-weight: 700; } .bj-tag small { display: block; font-size: 10.5px; font-weight: 500; } .bj-tag span { white-space: nowrap; font-weight: 700; }
+.sc-night .bj-tag { background: rgba(12,24,48,.78); color: #fff; }
+.view .burj .grain { animation: bjSand 1.5s linear infinite !important; }
+.view .burj .g1 { animation-duration: 1.9s !important; } .view .burj .g2 { animation-duration: 1.7s !important; }
+.view .burj .glow { animation: bjGlow 3.2s ease-in-out infinite !important; }
+@keyframes bjSand { to { stroke-dashoffset: -46.6; } }
+@keyframes bjGlow { 50% { stroke-opacity: .45; } }
 @keyframes bjGrew { 40% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .view .burj * { animation: none !important; } }
 
