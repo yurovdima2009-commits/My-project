@@ -71,7 +71,7 @@ async function hydratePhotos(root = document) {
 // ============ Данные ============
 const KEY = 'zs_v1';
 const fresh = () => ({
-  tasks: [], habits: [], habitLog: {}, dreams: [], promises: [],
+  tasks: [], school: {}, dreams: [], promises: [],
   celebrated: {}, trophies: null, sleep: {}, sleepNow: null,
   settings: { name: '', tone: 'hard', dayEnd: 240, sleepGoal: 8 },
   ui: { tab: 'day', plan: 'day', planDate: today(), weekOf: today(), monthOf: today().slice(0, 7), archive: false },
@@ -82,7 +82,33 @@ S.settings = Object.assign(fresh().settings, S.settings); S.sleep ||= {}; Object
 // Перенос со старой версии: цели → мечты, время → начало
 if (Array.isArray(S.goals)) { S.goals.forEach(g => S.dreams.push({ ...g, photos: [], cover: null, price: '', main: false })); delete S.goals; }
 S.tasks.forEach(t => { if (t.time && !t.start) t.start = t.time; if (!t.dur) t.dur = 30; if (t.goalId && !t.dreamId) t.dreamId = t.goalId; if (t.stepRef?.goalId) t.stepRef.dreamId = t.stepRef.goalId; });
-S.habits.forEach(h => { if (h.time && !h.start) h.start = h.time; if (!h.dur) h.dur = 30; });
+// Привычек больше нет: то, что уже было по дням, становится обычными делами, чтобы итоги и трофеи не изменились.
+// Школа теперь пишется на каждый день: S.school['2026-12-25'] = { from: '08:30', to: '13:20' } или { off: true }
+function migrate() {
+  S.school ||= {}; const t = today();
+  if (S.habits) {
+    if (S.habits.length) try { localStorage.setItem(KEY + '_do_privychek', JSON.stringify(S)); } catch (e) {}
+    const log = S.habitLog || {}, first = Object.keys(log).sort()[0] || t;
+    S.habits.filter(h => !h.archived).forEach(h => {
+      let k = h.from || first; if (k < addDays(t, -730)) k = addDays(t, -730);
+      for (; k <= t; k = addDays(k, 1)) {
+        if (!(h.days || []).includes(dparse(k).getDay())) continue; const done = !!log[k]?.[h.id], brk = S.habitBrk?.[k]?.[h.id];
+        S.tasks.push({ id: `h_${h.id}_${k}`, title: h.title, scope: 'day', date: k, start: h.start || h.time || '', dur: h.dur || 30, key: h.key !== false, cat: h.cat || null, done, doneAt: done ? dparse(k).getTime() : null, created: h.created || Date.now(), ...(brk ? { brk } : {}) });
+      }
+    });
+    delete S.habits; delete S.habitLog; delete S.habitBrk;
+  }
+  if (S.burj && S.burj.v !== 2) {
+    const o = S.settings.school || { on: true, from: '08:00', to: '14:30', days: 5 };
+    for (let k = S.burj.from; k <= t; k = addDays(k, 1)) { if (S.school[k]) continue; const wd = dparse(k).getDay(), off = S.burj.off?.[k];
+      if (k < t) S.school[k] = o.on && !off && wd >= 1 && wd <= +o.days ? { from: o.from, to: o.to } : { off: true }; else if (off) S.school[k] = { off: true }; }
+    delete S.burj.off; delete S.burj.seen; S.burj.v = 2;
+  }
+  if (S.studyNow) { const m = Math.floor((Date.now() - S.studyNow) / 6e4), b = new Date(S.studyNow);
+    if (m >= 5 && m <= 240) S.tasks.push({ id: 'st_' + S.studyNow, title: 'Учёба', cat: 'study', scope: 'day', date: dkey(new Date(S.studyNow - DAY_END() * 6e4)), start: `${pad(b.getHours())}:${pad(b.getMinutes())}`, dur: m, done: true, doneAt: Date.now(), created: Date.now(), key: false, logged: true }); }
+  delete S.studyNow; if (S.settings) { delete S.settings.school; delete S.settings.burjNorm; }
+}
+migrate();
 if (S.ui.tab === 'lounge') S.ui.tab = 'trophy';
 if (!['day', 'plan', 'dreams', 'word', 'trophy'].includes(S.ui.tab)) S.ui.tab = 'day';
 let saveT;
@@ -112,14 +138,13 @@ const guessCat = title => (CAT_RX.find(([, rx]) => rx.test(title || '')) || ['ot
 const itemCat = x => x.cat || guessCat(x.title);
 
 // ============ Логика дня ============
-const habitOn = (h, k) => h.days.includes(dparse(k).getDay()) && (!h.from || k >= h.from) && !h.archived;
-// Перерывы внутри дела: { away, rest, other } в минутах. У привычек — свои на каждый день.
+
+// Перерывы внутри дела: { away, rest, other } в минутах
 const BRK = [['away', 'Отходил'], ['rest', 'Отдыхал'], ['other', 'Другое']];
 const brkSum = b => BRK.reduce((a, [id]) => a + (+b?.[id] || 0), 0);
 const brkTxt = b => BRK.filter(([id]) => b?.[id]).map(([id, n]) => `${n.toLowerCase()} ${durTxt(b[id])}`).join(' · ');
 function dayItems(k) {
   const items = S.tasks.filter(t => t.scope === 'day' && t.date === k).map(t => ({ kind: 'task', id: t.id, title: t.title, start: t.start || '', dur: t.dur || 30, key: t.key !== false, done: !!t.done, dreamId: t.dreamId, cat: itemCat(t), brk: t.brk }));
-  S.habits.filter(h => habitOn(h, k)).forEach(h => items.push({ kind: 'habit', id: h.id, title: h.title, start: h.start || '', dur: h.dur || 30, key: h.key !== false, done: !!S.habitLog[k]?.[h.id], cat: itemCat(h), brk: S.habitBrk?.[k]?.[h.id] }));
   // dur — сколько заняло всего, net — чистое время без перерывов
   items.forEach(i => { i.off = Math.min(brkSum(i.brk), i.dur); i.net = i.dur - i.off; i.missed = isMissed(i, k); });
   return items.sort((a, b) => (startMin(a.start) ?? 9999) - (startMin(b.start) ?? 9999));
@@ -182,8 +207,7 @@ function verdict(missed, d) {
 
 function toggleItem(kind, id, k) {
   let nowDone;
-  if (kind === 'habit') { S.habitLog[k] ||= {}; nowDone = !S.habitLog[k][id]; if (nowDone) S.habitLog[k][id] = true; else delete S.habitLog[k][id]; }
-  else {
+  {
     const t = S.tasks.find(x => x.id === id); if (!t) return;
     t.done = !t.done; t.doneAt = t.done ? Date.now() : null; nowDone = t.done;
     if (t.stepRef) { const g = S.dreams.find(x => x.id === t.stepRef.dreamId); const s = g?.steps.find(x => x.id === t.stepRef.stepId); if (s) { s.done = t.done; s.doneAt = t.doneAt; } }
@@ -218,40 +242,49 @@ function towerSvg(total, done, allDone) {
   </svg>`;
 }
 
-// ============ Бурдж-Халифа: строится, пока развиваешься, и рушится, пока нет ============
-// Высота не хранится, а каждый раз считается по записям с S.burj.from — поэтому забытую учёбу можно дописать позже.
-const BURJ = { floors: 163, perFloor: 15, dayFrom: 600, dayTo: 1320, grace: 60, skip: 5, liveMax: 240, cats: ['study', 'growth', 'work', 'sport'] };
-const school = () => S.settings.school ||= { on: true, from: '08:00', to: '14:30', days: 5 };
-const burjNorm = () => S.settings.burjNorm || 60;
-const schoolDay = k => { const s = school(), wd = dparse(k).getDay(); return s.on && wd >= 1 && wd <= +s.days && !S.burj?.off?.[k]; };
-// Минуты развития за день. То, что попало на школьные часы, не считается: в школе башня просто стоит
-function devMin(k) {
-  const s = school(), a = toMin(s.from), b = toMin(s.to), inSchool = schoolDay(k);
-  const out = (st, dur) => inSchool && st !== null ? 1 - Math.max(0, Math.min(b, st + dur) - Math.max(a, st)) / dur : 1;
-  let m = dayItems(k).filter(i => i.done && BURJ.cats.includes(i.cat)).reduce((x, i) => x + i.net * out(startMin(i.start), i.dur), 0);
-  if (S.studyNow && dayOf(S.studyNow) === k) { const d = new Date(S.studyNow), live = Math.min(BURJ.liveMax, (Date.now() - S.studyNow) / 6e4); if (live > 0) m += live * out(startMin(`${pad(d.getHours())}:${pad(d.getMinutes())}`), live); }
-  return m;
+// ============ Бурдж-Халифа: строится, пока время занято делом, и рушится в пустых промежутках ============
+// Высота не хранится, а каждый раз считается по плану с S.burj.from — поэтому забытое дело можно дописать позже.
+const BURJ = { floors: 163, perFloor: 15, dayFrom: 600, noInfo: 900, dayTo: 1320, minGap: 15, skip: 5 };
+const schoolAt = k => { const s = S.school[k]; return s && !s.off ? { a: toMin(s.from), b: toMin(s.to) } : null; };
+const isWeekend = k => [0, 6].includes(dparse(k).getDay());
+// Со скольки свободен: после школы; без школы — с 10:00 или как проснулся; школа не вписана — в будни с 15:00
+function freeFrom(k) {
+  const s = schoolAt(k); if (s) return s.b;
+  const w = spanMin(S.sleep[k]) ? toMin(S.sleep[k].wake) : 0;
+  return Math.max(!S.school[k] && !isWeekend(k) ? BURJ.noInfo : BURJ.dayFrom, w < 18 * 60 ? w : 0);
 }
 function burjDay(k) {
-  const t = today(), dev = devMin(k), safe = dev >= burjNorm();
-  let from = schoolDay(k) ? toMin(school().to) : BURJ.dayFrom; if (k === S.burj.from) from = Math.max(from, S.burj.at);
-  const to = k === t ? Math.min(nowMin(), BURJ.dayTo) : BURJ.dayTo;
-  const asleep = k === t && S.sleepNow ? (Date.now() - S.sleepNow) / 6e4 : 0;
-  const idle = Math.max(0, to - from - dev - napMin(S.sleep[k]) - asleep);
-  const loss = safe ? 0 : Math.max(0, idle - BURJ.grace) / 60 + (k < t && k > S.burj.from && !dev ? BURJ.skip : 0);
-  return { dev, safe, from, idle, gain: dev / BURJ.perFloor, loss };
+  const t = today(), isT = k === t, now = nowMin(), sc = schoolAt(k); let min = 0, loose = 0, live = null, forgot = null; const busy = [];
+  const out = (st, dur) => sc && st !== null && dur > 0 ? 1 - Math.max(0, Math.min(sc.b, st + dur) - Math.max(sc.a, st)) / dur : 1; // часы в школе не строят
+  dayItems(k).forEach(i => {
+    const st = startMin(i.start), on = isT && !i.done && st !== null && st <= now && now < st + i.dur;
+    if (!i.done && !on) { if (isT && st !== null && st + i.dur <= now && st + i.dur > freeFrom(k)) forgot = i; return; }
+    const len = i.done ? i.dur : now - st; if (on) live = i;
+    if (i.cat !== 'rest') min += len * i.net / i.dur * out(st, len);
+    if (st === null) loose += i.net; else busy.push([st, st + len]);
+  });
+  (S.sleep[k]?.naps || []).forEach(n => busy.push([startMin(n.bed), startMin(n.bed) + spanMin(n)]));
+  if (isT && S.sleepNow) busy.push([now - (Date.now() - S.sleepNow) / 6e4, now]);
+  const from = freeFrom(k), a = k === S.burj.from ? Math.max(from, S.burj.at) : from, to = isT ? Math.min(now, BURJ.dayTo) : k < t ? BURJ.dayTo : a;
+  const gaps = []; let p = a, tail = 0;
+  busy.sort((x, y) => x[0] - y[0]).forEach(([x, y]) => { if (Math.min(x, to) - p >= BURJ.minGap) gaps.push([p, Math.min(x, to)]); p = Math.max(p, y); });
+  tail = Math.max(0, to - p); if (tail >= BURJ.minGap) gaps.push([p, to]);
+  const idle = Math.max(0, gaps.reduce((n, [x, y]) => n + y - x, 0) - loose);
+  return { from, gaps, tail, live, forgot, idle, gain: min / BURJ.perFloor, loss: idle / 60 + (k < t && k > S.burj.from && !min ? BURJ.skip : 0) };
+}
+function burjInit() {
+  if (S.burj) return; const t = today(); // старт: фундамент из уже сделанного, но не выше 100 этажей
+  let past = 0; for (let k = addDays(t, -180); k < t; k = addDays(k, 1)) dayItems(k).forEach(i => { if (i.done && i.cat !== 'rest') past += i.net; });
+  S.burj = { v: 2, from: t, at: nowMin(), base: Math.round(Math.min(100, Math.max(10, past / BURJ.perFloor))) }; save();
 }
 function burj() {
-  const t = today();
-  if (!S.burj) { // старт: фундамент из уже сделанного, но не выше 100 этажей
-    let past = 0; for (let k = addDays(t, -180); k < t; k = addDays(k, 1)) past += devMin(k);
-    S.burj = { from: t, at: nowMin(), base: Math.round(Math.min(100, Math.max(10, past / BURJ.perFloor))), off: {} }; save();
-  }
-  const cap = x => Math.min(BURJ.floors, Math.max(0, x)); let lv = S.burj.base, start = lv, d;
-  for (let k = S.burj.from; k <= t; k = addDays(k, 1)) { start = lv; d = burjDay(k); lv = cap(lv + d.gain - d.loss); }
-  d ||= burjDay(t); const n = nowMin();
-  const state = S.studyNow ? 'build' : lv >= BURJ.floors ? 'done' : schoolDay(t) && n < d.from ? 'school' : d.safe ? 'safe' : S.sleepNow ? 'sleep' : n >= BURJ.dayTo ? 'night' : n < d.from ? 'early' : d.idle > BURJ.grace ? 'fall' : 'grace';
-  return { ...d, lv, n: Math.floor(lv + 1e-6), start, state };
+  burjInit(); const t = today(), n = nowMin(), sc = schoolAt(t);
+  const cap = x => Math.min(BURJ.floors, Math.max(0, x)); let lv = S.burj.base, d;
+  for (let k = S.burj.from; k <= t; k = addDays(k, 1)) { d = burjDay(k); lv = cap(lv + d.gain - d.loss); }
+  d ||= burjDay(t);
+  const state = sc && n >= sc.a && n < sc.b ? 'school' : d.live ? (d.live.cat === 'rest' ? 'rest' : 'build') : lv >= BURJ.floors ? 'done' : S.sleepNow ? 'sleep'
+    : n < d.from ? (sc ? 'school' : S.school[t] ? 'early' : 'ask') : n >= BURJ.dayTo ? 'night' : d.tail >= BURJ.minGap ? 'fall' : d.tail > 0 || !d.gain ? 'grace' : 'safe';
+  return { ...d, lv, n: Math.floor(lv + 1e-6), state };
 }
 const floorsTxt = n => `${n} ${plural(n, 'этаж', 'этажа', 'этажей')}`;
 const SLABS = [[-45, 11, .15], [-35, 11, .29], [-26, 11, .44], [-17, 10, .6], [16, 11, .52], [25, 11, .36], [34, 11, .21], [7, 11, .68], [-9, 18, .82], [-4, 8, .92], [-1.2, 2.4, 1]];
@@ -273,18 +306,26 @@ function burjSvg(b) {
     <rect x="0" y="${G}" width="320" height="14" class="ground"/></svg>`;
 }
 function burjCard() {
-  const b = burj(), t = today(), sc = school(), left = BURJ.grace - b.idle;
-  const next = Math.max(1, Math.ceil((Math.floor(b.lv + 1e-6) + 1 - b.lv) * BURJ.perFloor));
-  const line = { build: b.lv >= BURJ.floors ? 'Башня достроена до шпиля' : schoolDay(t) && nowMin() >= toMin(sc.from) && nowMin() < toMin(sc.to) ? `Школьные часы не считаются — стройка начнётся после ${sc.to}` : `Стройка идёт. Новый этаж через ${next} мин`,
-    done: 'Достроена! Теперь удержи её', school: `До ${sc.to} — школа, башня в безопасности`, safe: 'Норма выполнена — сегодня башня не рушится', sleep: 'Ты спишь — башня ждёт', night: 'Стройка спит до завтра', early: `Счёт времени начнётся в ${fromMin(b.from)}`,
-    fall: 'Башня рушится: минус этаж за каждый час без дела', grace: `Начни в ближайшие ${durTxt(Math.max(1, Math.ceil(left)))}, иначе посыплются этажи` }[b.state];
-  const up = Math.floor(b.gain + 1e-6), down = Math.floor(b.loss + 1e-6);
-  const live = S.studyNow ? Math.max(0, Math.floor((Date.now() - S.studyNow) / 6e4)) : 0;
-  return `<section class="burj ${b.state}"><div class="bj-h"><span class="eyebrow">Моя Бурдж-Халифа</span><button class="btn sm line" data-act="burjSet">Правила и школа</button></div>
+  const b = burj(), t = today(), free = fromMin(b.from);
+  const next = Math.max(1, Math.ceil((b.n + 1 - b.lv) * BURJ.perFloor));
+  const line = { build: b.live && (b.lv >= BURJ.floors ? 'Башня достроена до шпиля' : `Строится: «${esc(b.live.title)}». Новый этаж через ${next} мин`),
+    rest: 'Отдых по плану — башня стоит', done: 'Достроена! Теперь удержи её', school: `Школа. Свободен с ${free} — тогда и начнётся стройка`, ask: 'Впиши, до скольки сегодня школа, — башня поймёт, когда ты свободен',
+    sleep: 'Ты спишь — башня ждёт', night: 'Стройка спит до завтра', early: `Счёт времени начнётся в ${free}`, safe: 'Время занято делом — башня цела',
+    fall: `Рушится: ${durTxt(Math.round(b.tail))} ничем не заполнено`, grace: `Впиши, чем занят: через ${Math.max(1, Math.ceil(BURJ.minGap - b.tail))} мин начнёт рушиться` }[b.state];
+  const up = Math.floor(b.gain + 1e-6), down = Math.floor(b.loss + 1e-6), gap = b.gaps[b.gaps.length - 1];
+  const fill = gap ? `<button class="btn ${b.state === 'fall' ? 'gold' : 'sm line'}" data-act="fillGap" data-v="${t}" data-s="${Math.round(gap[0])}" data-e="${Math.round(gap[1])}">Вписать, что делал</button>` : '';
+  const now = ['build', 'rest', 'school', 'sleep', 'ask'].includes(b.state) ? '' : `<button class="btn ${b.state === 'fall' ? 'sm line' : 'gold'}" data-act="planNow">Вписать дело на сейчас</button>`;
+  return `<section class="burj ${b.state}"><div class="bj-h"><span class="eyebrow">Моя Бурдж-Халифа</span><button class="btn sm line" data-act="burjSet">Правила</button></div>
     <div class="bj-scene">${burjSvg(b)}<div class="bj-n"><b class="num">${b.n}</b><small>из ${BURJ.floors} этажей</small></div>
       <div class="bj-d">${up ? `<span class="up num">+${up}</span>` : ''}${down ? `<span class="dn num">−${down}</span>` : ''}${up || down ? '<small>сегодня</small>' : ''}</div></div>
-    <p class="bj-t">${line}</p>
-    <div class="row">${S.studyNow ? `<button class="btn gold" data-act="studyStop">Закончил · ${durTxt(live)}</button><button class="btn sm line" data-act="studyCancel">Отмена</button>` : `<button class="btn gold" data-act="studyStart">Начать учиться</button>`}${!S.studyNow && (schoolDay(t) || S.burj.off?.[t]) ? `<button class="btn sm line" data-act="schoolOff">${S.burj.off?.[t] ? 'Сегодня всё-таки школа' : 'Сегодня нет школы'}</button>` : ''}</div></section>`;
+    <p class="bj-t">${line}</p>${b.forgot ? `<p class="bj-f">«${esc(b.forgot.title)}» не отмечено — это время считается пустым. Сделал? Поставь галочку в расписании.</p>` : ''}
+    <div class="row">${b.state === 'ask' ? `<button class="btn gold" data-act="schoolEdit" data-v="${t}">Вписать школу</button>` : ''}${b.state === 'fall' ? fill + now : now + fill}</div></section>`;
+}
+// Школа на конкретный день: только показывает, со скольки свободен, в итоги не идёт
+function schoolRow(k) {
+  const s = S.school[k];
+  return `<div class="school"><div><b>${!s ? 'Школа не вписана' : s.off ? 'Без школы' : `Школа ${s.from}–${s.to}`}</b><small>${!s ? (k < today() ? 'на этот день' : 'впиши время или отметь, что её нет') : `свободен с ${fromMin(freeFrom(k))}`}</small></div>
+    ${s ? '' : `<button class="btn sm line" data-act="schoolNone" data-v="${k}">Нет школы</button>`}<button class="btn sm ${s ? 'line' : 'gold'}" data-act="schoolEdit" data-v="${k}">${s ? 'Изменить' : 'Вписать'}</button></div>`;
 }
 // Что изменилось с прошлого раза: обвал, рост или достроенная башня
 function burjNews() {
@@ -324,6 +365,7 @@ function timeline(k) {
   const items = dayItems(k); const timed = items.filter(i => i.start);
   const PX = 64 / 60;
   let h0 = 7, h1 = 23;
+  const sc = schoolAt(k); if (sc) { h0 = Math.min(h0, Math.floor(sc.a / 60)); h1 = Math.max(h1, Math.ceil(sc.b / 60)); }
   timed.forEach(i => { const s = startMin(i.start); h0 = Math.min(h0, Math.floor(s / 60)); h1 = Math.max(h1, Math.ceil((s + i.dur) / 60)); });
   h1 = Math.min(24 + Math.ceil(DAY_END() / 60), h1);
   const top = m => (m - h0 * 60) * PX;
@@ -342,11 +384,14 @@ function timeline(k) {
     return `<div class="slot ${it.done ? 'done' : ''} ${it.missed ? 'missed' : ''} ${now ? 'now' : ''} ${it.key ? '' : 'bonus'} ${short ? 'short' : ''}" data-kind="${it.kind}" data-id="${esc(it.id)}" data-day="${k}" data-act="editItem"
       style="top:${top(it.s) + 2}px;height:${h}px;left:calc(${it.col * w}% + 2px);width:calc(${w}% - 4px)">
       <button class="check" data-act="toggle" aria-label="${it.done ? 'Отменить' : 'Сделано'}">${CHECK}</button>
-      <div class="bt">${esc(it.title)}</div><div class="bm">${it.start}–${fromMin(it.e)} · ${it.off ? `чистыми ${durTxt(it.net)}` : durTxt(it.dur)}${it.missed ? ' · упущено' : ''}${it.key ? '' : ' · бонус'}${it.kind === 'habit' ? ' · каждый день' : ''}</div></div>`;
+      <div class="bt">${esc(it.title)}</div><div class="bm">${it.start}–${fromMin(it.e)} · ${it.off ? `чистыми ${durTxt(it.net)}` : durTxt(it.dur)}${it.missed ? ' · упущено' : ''}${it.key ? '' : ' · бонус'}</div></div>`;
   }).join('');
+  burjInit(); const gaps = k <= today() && k >= S.burj.from ? burjDay(k).gaps : [];
+  const bg = (sc ? `<button class="tl-school" data-act="schoolEdit" data-v="${k}" style="top:${top(sc.a) + 1}px;height:${(sc.b - sc.a) * PX - 2}px"><b>Школа</b><small>${S.school[k].from}–${S.school[k].to} · свободен с ${S.school[k].to}</small></button>` : '')
+    + gaps.map(([a, b]) => `<button class="tl-gap ${b - a < 40 ? 'short' : ''}" data-act="fillGap" data-v="${k}" data-s="${Math.round(a)}" data-e="${Math.round(b)}" style="top:${top(a) + 1}px;height:${(b - a) * PX - 2}px"><b>Пусто ${durTxt(Math.round(b - a))}</b><small>башня рушится · нажми и впиши, что делал</small></button>`).join('');
   const focus = isToday ? top(nm) : (out[0] ? top(out[0].s) : top(9 * 60));
   return `<div class="timeline"><div class="tl-scroll" data-focus="${focus}"><div class="tl-grid" style="height:${(h1 - h0) * 64 + 16}px;margin-top:12px" data-h0="${h0}" data-day="${k}">
-    <div class="tl-tap" data-act="tapSlot"></div>${hours}${isToday && nm >= h0 * 60 && nm <= h1 * 60 ? `<div class="tl-now" style="top:${top(nm)}px"></div>` : ''}${blocks}
+    <div class="tl-tap" data-act="tapSlot"></div>${hours}${bg}${isToday && nm >= h0 * 60 && nm <= h1 * 60 ? `<div class="tl-now" style="top:${top(nm)}px"></div>` : ''}${blocks}
   </div></div></div>`;
 }
 function untimedList(k) {
@@ -355,7 +400,7 @@ function untimedList(k) {
   return `<div class="sec"><div class="sec-h"><h2>Без времени</h2><span class="aside">${list.filter(i => i.done).length}/${list.length}</span></div><div class="list">${list.map(i => `
     <div class="row-item ${i.done ? 'done' : ''} ${i.missed ? 'missed' : ''}" data-kind="${i.kind}" data-id="${esc(i.id)}" data-day="${k}">
       <button class="check" data-act="toggle" aria-label="Сделано">${CHECK}</button>
-      <div class="b"><div class="tt">${esc(i.title)}</div><div class="sm">${i.key ? 'для башни' : 'бонус'}${i.kind === 'habit' ? ' · привычка' : ''}${i.missed ? ' · упущено' : ''}</div></div>
+      <div class="b"><div class="tt">${esc(i.title)}</div><div class="sm">${i.key ? 'для башни' : 'бонус'}${i.missed ? ' · упущено' : ''}</div></div>
       <button class="more" data-act="editItem" aria-label="Изменить">${ICON.dots}</button></div>`).join('')}</div></div>`;
 }
 const quickAdd = (form, ph) => `<form class="quick" data-form="${form}"><input name="t" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="done"><input name="s" type="time" aria-label="Время начала"><button class="btn gold" type="submit" aria-label="Добавить">${ICON.plus}</button></form>`;
@@ -390,12 +435,12 @@ function vDay() {
     : y.missed && st.done === 0 ? `<div class="verdict"><span class="mark">!</span><div><p>Вчера упущено ${y.missed} ${plural(y.missed, 'дело', 'дела', 'дел')}.</p><small>Сегодня — новый шанс. Не повторяй вчерашний день.</small></div></div>` : ''}
   ${st.open ? `<button class="perfect" data-act="tab" data-v="trophy"><span>★</span>Все этажи горят — идеальный день</button>` : st.total ? `<div class="progress"><div class="bar2"><i style="width:${st.pct}%"></i></div><span class="sec-h" style="margin:0"><span class="aside">ещё ${left} до вершины</span></span></div>` : ''}
   ${burjCard()}
-  ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Подвести итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
+  ${(() => { const s = summarize('day', k); return `<button class="sum-mini" data-act="summary" data-v="day"><span class="sm-l"><small>Подвести итоги дня</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b> дел${s.cats.study ? ` · <b class="num">${durTxt(s.cats.study.min)}</b> учёбы` : ''}${s.rest ? ` · <b class="num">${durTxt(s.rest)}</b> отдыха` : ''}</span><span class="sm-cats">${CATS.filter(c => s.cats[c.id]).map(c => `<i style="background:${catColor(c.id)};flex:${s.cats[c.id].min}"></i>`).join('')}</span><span class="go">›</span></button>`; })()}
   ${sleepCard(k)}
   <div class="sec"><div class="sec-h"><h2>Расписание</h2><span class="aside">нажми на час — добавить</span></div>
-    ${timeline(k)}
+    ${schoolRow(k)}${timeline(k)}
     ${quickAdd('day', 'Дело на сегодня')}
-    <div class="row" style="margin-top:8px"><button class="btn sm line" data-act="newTask">Подробнее: длительность, повтор, бонус</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm line" data-act="newTask">Подробнее: длительность, сфера, бонус</button></div>
   </div>
   ${untimedList(k)}
   ${(() => { const due = S.promises.filter(p => p.status === 'active' && p.due && p.due <= k); return due.length ? `<div class="sec"><div class="sec-h"><h2>Слово на сегодня</h2></div><div class="list">${due.map(contract).join('')}</div></div>` : ''; })()}
@@ -411,7 +456,7 @@ function vPlan() {
     const st = dayStats(sel);
     body = `<div class="days">${days.map(k => { const s = dayStats(k); return `<button class="day ${k === sel ? 'on' : ''} ${k === today() ? 'today' : ''}" data-act="pickDay" data-v="${k}"><small>${WD[dparse(k).getDay()]}</small><b>${dparse(k).getDate()}</b><i class="${s.open ? 'full' : s.missed ? 'miss' : s.done ? 'part' : ''}"></i></button>`; }).join('')}</div>
       <div class="sec" style="margin-top:14px"><div class="sec-h"><h2 style="text-transform:capitalize">${esc(fmtDay(sel))}</h2><span class="aside">${st.done}/${st.total}</span></div>
-      ${timeline(sel)}${quickAdd('plan', `Дело на ${fmtShort(sel)}`)}</div>${untimedList(sel)}`;
+      ${schoolRow(sel)}${timeline(sel)}${quickAdd('plan', `Дело на ${fmtShort(sel)}`)}</div>${untimedList(sel)}`;
   } else if (m === 'week') {
     const wk = wkey(S.ui.weekOf), ws = weekStart(S.ui.weekOf);
     const list = S.tasks.filter(t => t.scope === 'week' && t.period === wk);
@@ -437,8 +482,6 @@ function vPlan() {
     <div class="seg"><span class="pill" style="width:calc((100% - 8px) / 3);transform:translateX(${idx * 100}%)"></span>${[['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']].map(([v, n]) => `<button class="${m === v ? 'on' : ''}" data-act="planMode" data-v="${v}">${n}</button>`).join('')}</div>
     <button class="btn line block" style="margin-top:12px" data-act="summary" data-v="${m}" data-k="${m === 'day' ? S.ui.planDate : m === 'week' ? S.ui.weekOf : S.ui.monthOf + '-01'}">Итоги ${m === 'day' ? 'дня' : m === 'week' ? 'недели' : 'месяца'}</button>
     ${body}
-    <div class="sec"><div class="sec-h"><h2>Привычки</h2><span class="aside">повторяются сами</span></div>
-    <div class="list">${S.habits.filter(h => !h.archived).map(h => `<div class="row-item" data-kind="habit" data-id="${h.id}"><div class="b"><div class="tt">${esc(h.title)}</div><div class="sm">${h.start ? h.start + ' · ' : ''}${durTxt(h.dur || 30)} · ${h.days.length === 7 ? 'каждый день' : h.days.map(d => WD[d]).join(', ')}</div></div><button class="more" data-act="editItem" aria-label="Изменить">${ICON.dots}</button></div>`).join('') || '<div class="panel empty">Зарядка в 7:00, чтение перед сном… Создай дело и выбери «Повтор».</div>'}</div></div>
   </div>`;
   if (m === 'day') setTimeout(() => $('.day.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }), 60);
 }
@@ -581,9 +624,8 @@ const ACH = [
   { id: 'dream', icon: '🏆', name: 'Мечта сбылась', desc: 'Исполнить мечту', ok: s => s.dreamDone },
 ];
 function lifeStats() {
-  const t = today(); const set = new Set(Object.keys(S.habitLog));
+  const t = today(); const set = new Set();
   S.tasks.forEach(x => { if (x.scope === 'day' && x.date) set.add(x.date); });
-  S.habits.forEach(h => h.from && set.add(h.from));
   let start = [...set].filter(k => k <= t).sort()[0] || t; if (start < addDays(t, -730)) start = addDays(t, -730);
   const st = { work: 0, study: 0, sportN: 0, doneN: 0, perfect: 0, bestStreak: 0, bestDay: { min: 0, k: null }, night: false, early: false, deep: false, days: {} };
   let run = 0;
@@ -791,7 +833,7 @@ function hourProfile(s) {
     <div class="hp">${order.map((h, i) => `<button class="hb ${h === peak ? 'pk' : ''}" data-act="sumBar" data-t="${esc(`${pad(h)}:00–${pad((h + 1) % 24)}:00 · ${mins[h] ? durTxt(mins[h]) + ' дел' : 'пусто'}`)}"><i style="height:${mins[h] ? Math.max(4, mins[h] / max * 100) : 0}%"></i><small>${i % 4 === 0 ? pad(h) : ''}</small></button>`).join('')}</div></div>`;
 }
 function summaryHtml(d) {
-  const s = summarize(d.per, d.k);
+  const s = summarize(d.per, d.k); const study = s.cats.study?.min || 0;
   const idx = PERS.findIndex(p => p[0] === d.per); const future = s.from > today();
   const canNext = periodRange(d.per, shiftPeriod(d.per, d.k, 1))[0] <= today();
   const photo = DX(d.per === 'day' ? TOD_INFO[TOD()].photo : d.per === 'week' ? 'marina' : d.per === 'month' ? 'burj-khalifa' : 'fountain');
@@ -815,6 +857,7 @@ function summaryHtml(d) {
     ${future ? '<div class="panel empty">Этот период ещё не наступил.</div>' : `
     <div class="sum-big"><small>Время на дела</small><b class="num">${s.work ? durTxt(s.work) : '0 мин'}</b>
       <span class="sum-line">Сделано <b class="num">${s.done} из ${s.total}</b>${s.rest ? ` · отдых <b class="num">${durTxt(s.rest)}</b>` : ''}${d.per !== 'day' ? ` · башня горела <b class="num">${s.full} ${plural(s.full, 'день', 'дня', 'дней')}</b>` : ''}</span>${brkSum(s.brk) ? `<span class="sum-line">Перерывы <b class="num">${durTxt(brkSum(s.brk))}</b>: ${brkTxt(s.brk)}</span>` : ''}</div>
+    <div class="sum-study"><span><small>Из них учёба</small>${study ? `${Math.round(study / s.work * 100)}% от всех дел` : 'пока не было'}</span><b class="num">${durTxt(study)}</b></div>
     ${d.per === 'day' ? `<div class="sec" style="margin-top:18px"><div class="sec-h"><h2>Часы дня</h2><span class="aside">нажми на дугу</span></div>${dayClock(d.k)}</div>` : ''}
     ${doneList}
     ${sleepSummary(s)}
@@ -841,8 +884,7 @@ function timeFields(d) {
 }
 // Перерывы: сколько из этого времени отходил, отдыхал и т. д. — вычитается из времени дела
 function breakFields(d) {
-  const day = d.kind === 'habit' ? ` · ${esc(fmtShort(d.day))}` : '';
-  return `<div class="field"><span>Из них перерывы, мин${day}</span><div class="brkin">${BRK.map(([id, n]) => `<label><input class="inp" type="number" inputmode="numeric" min="0" max="1439" id="fBrk_${id}" value="${d.brk?.[id] || ''}" placeholder="0"><small>${n}</small></label>`).join('')}</div><div class="brk-net" id="brkNet"></div></div>`;
+  return `<div class="field"><span>Из них перерывы, мин</span><div class="brkin">${BRK.map(([id, n]) => `<label><input class="inp" type="number" inputmode="numeric" min="0" max="1439" id="fBrk_${id}" value="${d.brk?.[id] || ''}" placeholder="0"><small>${n}</small></label>`).join('')}</div><div class="brk-net" id="brkNet"></div></div>`;
 }
 const readBrk = get => { const b = {}; BRK.forEach(([id]) => { const m = Math.max(0, parseInt(get('fBrk_' + id), 10) || 0); if (m) b[id] = m; }); return Object.keys(b).length ? b : null; };
 function updNet() {
@@ -870,8 +912,8 @@ function renderSheet(keep) {
   if (!sheet) return;
   const d = sheet.data; let html = '';
   if (sheet.type === 'task') {
-    d.when ||= 'today'; d.repeat ||= 'none'; d.dur ||= 30; if (d.key === undefined) d.key = true;
-    const scoped = ['week', 'month'].includes(d.when) && d.kind !== 'habit';
+    d.when ||= 'today'; d.dur ||= 30; if (d.key === undefined) d.key = true;
+    const scoped = ['week', 'month'].includes(d.when);
     const guess = CAT(guessCat(d._fTitle ?? d.title)).name;
     const catField = `<div class="field"><span>Сфера · для итогов</span><div class="opts">${opt('cat', '', `Авто · ${esc(guess)}`, !d.cat)}${CATS.map(c => opt('cat', c.id, esc(c.name), d.cat === c.id)).join('')}</div></div>`;
     if (d.log) {
@@ -885,13 +927,12 @@ function renderSheet(keep) {
     } else
     html = `<h3>${d.id ? 'Изменить дело' : 'Новое дело'}</h3>
       <label class="field"><span>Что сделать</span><input class="inp" id="fTitle" value="${esc(d.title || '')}" placeholder="Например: тренировка"></label>
-      ${d.kind === 'habit' ? '' : `<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
+      ${`<div class="field"><span>Когда</span><div class="opts">${opt('when', 'today', 'Сегодня', d.when === 'today')}${opt('when', 'tomorrow', 'Завтра', d.when === 'tomorrow')}${opt('when', 'date', 'Дата', d.when === 'date')}${opt('when', 'week', 'На неделю', d.when === 'week')}${opt('when', 'month', 'На месяц', d.when === 'month')}</div>${d.when === 'date' ? `<input class="inp" type="date" id="fDate" value="${esc(d.date || today())}" style="margin-top:8px">` : ''}</div>`}
       ${scoped ? '' : `${timeFields(d)}
         ${d.id ? breakFields(d) : ''}
-        ${d.id && d.kind !== 'habit' ? '' : `<div class="field"><span>Повтор</span><div class="opts">${d.kind === 'habit' ? '' : opt('repeat', 'none', 'Один раз', d.repeat === 'none')}${opt('repeat', 'daily', 'Каждый день', d.repeat === 'daily')}${opt('repeat', 'weekdays', 'Будни', d.repeat === 'weekdays')}${opt('repeat', 'weekend', 'Выходные', d.repeat === 'weekend')}</div></div>`}
         <div class="field"><span>Вес</span><div class="opts">${opt('key', '1', 'Этаж башни — обязательно', d.key)}${opt('key', '0', 'Бонус — по желанию', !d.key)}</div></div>
         ${catField}`}
-      ${S.dreams.length && d.kind !== 'habit' ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
+      ${S.dreams.length ? `<label class="field"><span>Ради мечты</span><select class="inp" id="fDream"><option value="">—</option>${S.dreams.map(g => `<option value="${g.id}" ${d.dreamId === g.id ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>` : ''}
       ${d.id && !scoped ? `<button class="btn sea block" data-act="focus" style="margin-bottom:12px">Фокус-режим · ${durTxt(Math.max(1, +d.dur || 30))}</button>` : ''}
       ${sheetBtns(!!d.id)}`;
   } else if (sheet.type === 'summary') {
@@ -904,17 +945,21 @@ function renderSheet(keep) {
       <label class="field"><span>Проснулся</span><input class="inp" type="time" id="fWake" value="${esc(d._fWake ?? r.wake ?? '07:00')}"></label></div>
       ${sheetBtns(!!spanMin(S.sleep[d.k]))}`;
   } else if (sheet.type === 'burj') {
-    const sc = school(); d.sOn ??= sc.on ? '1' : '0'; d.sDays ??= String(sc.days); d.norm ??= String(burjNorm());
     html = `<h3>Моя Бурдж-Халифа</h3>
-      <div class="bj-rules"><p><b>Строится.</b> Каждые ${BURJ.perFloor} минут учёбы, развития, работы или спорта — плюс этаж. Нужны сделанные дела или кнопка «Начать учиться».</p>
-      <p><b>Рушится.</b> Первый свободный час — запас, потом минус этаж за каждый час без дела, до ${fromMin(BURJ.dayTo)}. Пропустил весь день — ещё минус ${BURJ.skip}.</p>
-      <p><b>Не рушится</b> в школьные часы, во время сна и после дневной нормы.</p></div>
-      <div class="field"><span>Школа</span><div class="opts">${opt('sOn', '1', 'Учусь в школе', d.sOn === '1')}${opt('sOn', '0', 'Каникулы', d.sOn === '0')}</div></div>
-      ${d.sOn === '1' ? `<div class="grid2"><label class="field"><span>Начало школы</span><input class="inp" type="time" id="fSchFrom" value="${esc(sc.from)}"></label>
-      <label class="field"><span>Конец школы</span><input class="inp" type="time" id="fSchTo" value="${esc(sc.to)}"></label></div>
-      <div class="field"><span>Школьные дни</span><div class="opts">${opt('sDays', '5', 'Пн–Пт', d.sDays === '5')}${opt('sDays', '6', 'Пн–Сб', d.sDays === '6')}</div></div>` : ''}
-      <div class="field"><span>Дневная норма</span><div class="opts">${[30, 60, 90, 120, 180].map(m => opt('norm', String(m), durTxt(m), d.norm === String(m))).join('')}</div></div>
-      ${sheetBtns(false)}`;
+      <div class="bj-rules"><p><b>Когда свободен.</b> Каждый день впиши в расписании, до скольки школа. После неё начинается твоё время. Без школы — с ${fromMin(BURJ.dayFrom)} или когда проснулся. Не вписал — в будни считаю с ${fromMin(BURJ.noInfo)}.</p>
+      <p><b>Строится,</b> пока время занято делом из плана: каждые ${BURJ.perFloor} минут — плюс этаж. Когда закончил, поставь галочку, иначе время станет пустым.</p>
+      <p><b>Рушится</b> в пустых промежутках от ${BURJ.minGap} минут: минус этаж за час, до ${fromMin(BURJ.dayTo)}. За день совсем без дел — ещё минус ${BURJ.skip}.</p>
+      <p><b>Стоит</b> в школе, во время сна и отдыха, вписанного в план. Забыл вписать дело — допиши позже, этажи вернутся.</p></div>
+      <div class="row end"><button class="btn gold" data-act="sheetClose">Понятно</button></div>`;
+  } else if (sheet.type === 'school') {
+    const cur = S.school[d.k]; const last = Object.keys(S.school).filter(x => !S.school[x].off).sort().reverse().map(x => S.school[x])[0];
+    const v = cur && !cur.off ? cur : last || { from: '08:00', to: '14:00' }; d.has ??= cur?.off ? '0' : '1';
+    html = `<h3>Школа · ${esc(fmtShort(d.k))}</h3>
+      <div class="field"><div class="opts">${opt('has', '1', 'Есть школа', d.has === '1')}${opt('has', '0', 'Нет школы или каникулы', d.has === '0')}</div></div>
+      ${d.has === '1' ? `<div class="grid2"><label class="field"><span>Начало</span><input class="inp" type="time" id="fSchFrom" value="${esc(v.from)}"></label>
+      <label class="field"><span>Конец</span><input class="inp" type="time" id="fSchTo" value="${esc(v.to)}"></label></div>` : ''}
+      <div class="slp-sub">Только на этот день. В итоги и трофеи школа не идёт — она показывает, со скольки ты свободен.</div>
+      ${sheetBtns(!!cur)}`;
   } else if (sheet.type === 'nap') {
     const n = d.i !== undefined ? S.sleep[d.k]?.naps?.[d.i] : null; const days = [d.k, today(), addDays(today(), -1)].filter((x, i, a) => a.indexOf(x) === i);
     html = `<h3>${n ? 'Изменить дневной сон' : 'Дневной сон'}</h3>
@@ -976,7 +1021,6 @@ function renderSheet(keep) {
   else $('#sheetRoot').innerHTML = `<div class="sheet-bg" data-act="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
   restoreInputs(); updNet(); hydratePhotos($('#sheetRoot'));
 }
-const DAYS_BY = { daily: [0, 1, 2, 3, 4, 5, 6], weekdays: [1, 2, 3, 4, 5], weekend: [0, 6] };
 function sheetSave() {
   readInputs(); const d = sheet.data, t = sheet.type;
   if (t === 'task') {
@@ -984,12 +1028,7 @@ function sheetSave() {
     const start = d._fStart || '', dur = readDur(d);
     const hasBrk = d._fBrk_away !== undefined && !['week', 'month'].includes(d.when), brk = hasBrk ? readBrk(id => d[('_' + id)]) : null;
     if (brk && brkSum(brk) >= dur) return toast('Перерывов больше, чем самого дела', true);
-    if (d.kind === 'habit' || (!d.id && d.repeat !== 'none' && !['week', 'month'].includes(d.when))) {
-      const h = d.kind === 'habit' ? S.habits.find(x => x.id === d.id) : { id: uid(), from: today(), created: Date.now() };
-      Object.assign(h, { title, start, dur, key: d.key, days: DAYS_BY[d.repeat] || DAYS_BY.daily, cat: d.cat || null });
-      if (d.kind === 'habit' && hasBrk) { const log = (S.habitBrk ||= {})[d.day] ||= {}; if (brk) log[h.id] = brk; else delete log[h.id]; }
-      if (d.kind !== 'habit') { S.habits.push(h); toast('Привычка создана — будет появляться сама'); }
-    } else {
+    {
       const task = d.id ? S.tasks.find(x => x.id === d.id) : { id: uid(), created: Date.now(), done: false };
       const scope = d.when === 'week' ? 'week' : d.when === 'month' ? 'month' : 'day';
       const date = d.when === 'today' ? today() : d.when === 'tomorrow' ? addDays(today(), 1) : d.when === 'date' ? (d._fDate || d.date || today()) : null;
@@ -1005,11 +1044,12 @@ function sheetSave() {
     const x = { bed: d._fBed, wake: d._fWake }, naps = S.sleep[d.k]?.naps;
     if (naps?.some(n => sleepOverlap(n, x))) return toast('Это время пересекается с дневным сном', true);
     S.sleep[d.k] = { ...x, ...(naps?.length ? { naps } : {}) }; toast(`Сон: ${durTxt(sleepMin(S.sleep[d.k]))}`);
-  } else if (t === 'burj') {
-    const sc = school(), from = d._fSchFrom || sc.from, to = d._fSchTo || sc.to;
-    if (d.sOn === '1' && toMin(to) <= toMin(from)) return toast('Школа должна заканчиваться позже, чем начинается', true);
-    const b0 = burj(); if (S.burj.from !== today()) Object.assign(S.burj, { base: b0.start, from: today(), at: 0 }); // новые правила — только с сегодняшнего дня
-    S.settings.school = { on: d.sOn === '1', from, to, days: +d.sDays }; S.settings.burjNorm = +d.norm;
+  } else if (t === 'school') {
+    if (d.has === '1') {
+      if (!d._fSchFrom || !d._fSchTo) return toast('Впиши начало и конец школы', true);
+      if (toMin(d._fSchTo) <= toMin(d._fSchFrom)) return toast('Школа должна заканчиваться позже, чем начинается', true);
+      S.school[d.k] = { from: d._fSchFrom, to: d._fSchTo }; toast(`Свободен с ${d._fSchTo}`);
+    } else S.school[d.k] = { off: true };
   } else if (t === 'nap') {
     if (!d._fBed || !d._fWake) return toast('Впиши, во сколько уснул и проснулся', true);
     const x = { bed: d._fBed, wake: d._fWake }; if (!spanMin(x)) return toast('Сон должен быть дольше 15 минут', true);
@@ -1035,17 +1075,17 @@ function sheetSave() {
 function sheetDelete() {
   const d = sheet.data, t = sheet.type;
   if (!d.confirmDel) { d.confirmDel = true; const b = $('[data-act="sheetDelete"]'); if (b) b.textContent = 'Точно удалить?'; return; }
-  if (t === 'task' && d.kind === 'habit') { const h = S.habits.find(x => x.id === d.id); if (h) h.archived = true; }
-  else if (t === 'task') S.tasks = S.tasks.filter(x => x.id !== d.id);
+  if (t === 'task') S.tasks = S.tasks.filter(x => x.id !== d.id);
   else if (t === 'dreamEdit') { const g = S.dreams.find(x => x.id === d.id); g?.photos.forEach(p => Photos.del(p)); S.dreams = S.dreams.filter(x => x.id !== d.id); }
   else if (t === 'promise') S.promises = S.promises.filter(x => x.id !== d.id);
   else if (t === 'sleep') { const naps = S.sleep[d.k]?.naps; if (naps?.length) S.sleep[d.k] = { naps }; else delete S.sleep[d.k]; }
+  else if (t === 'school') delete S.school[d.k];
   else if (t === 'nap') { const rec = S.sleep[d.k]; rec.naps.splice(d.i, 1); if (!rec.naps.length) { delete rec.naps; if (!spanMin(rec)) delete S.sleep[d.k]; } }
   save(); closeSheet(); render();
 }
 function openItem(kind, id, day) {
   const back = sheet?.type === 'summary' ? { per: sheet.data.per, k: sheet.data.k } : undefined; // из итогов — вернуться в итоги
-  if (kind === 'habit') { const h = S.habits.find(x => x.id === id); return openSheet('task', { kind: 'habit', back, brk: S.habitBrk?.[day || today()]?.[h.id], day: day || today(), id: h.id, title: h.title, start: h.start, dur: h.dur, key: h.key !== false, cat: h.cat || '', repeat: h.days.length === 7 ? 'daily' : h.days.length === 5 ? 'weekdays' : 'weekend' }); }
+
   const t = S.tasks.find(x => x.id === id); if (!t) return;
   openSheet('task', { id: t.id, back, brk: t.brk, day: t.date, title: t.title, start: t.start, dur: t.dur, key: t.key !== false, cat: t.cat || '', dreamId: t.dreamId, when: t.scope === 'week' ? 'week' : t.scope === 'month' ? 'month' : t.date === today() ? 'today' : t.date === addDays(today(), 1) ? 'tomorrow' : 'date', date: t.date });
 }
@@ -1101,19 +1141,16 @@ document.addEventListener('click', e => {
       const k = isDayNap(x) ? today() : dkey(w); // ночь — на день, в который проснулся, даже если встал до 04:00
       const plus = addSleep(k, x); S.sleepNow = null; save(); render(); toast(plus ? `Плюс ${durTxt(spanMin(x))}. Всего сна: ${durTxt(sleepMin(S.sleep[k]))}` : `Доброе утро. Сон: ${durTxt(sleepMin(S.sleep[k]))}`); break; }
     case 'burjSet': openSheet('burj'); break;
-    case 'schoolOff': { burj(); const o = S.burj.off ||= {}; if (o[today()]) delete o[today()]; else o[today()] = true; save(); render(); break; }
-    case 'studyStart': S.studyNow = Date.now(); save(); render(); toast('Стройка началась'); break;
-    case 'studyCancel': S.studyNow = null; save(); render(); break;
-    case 'studyStop': { const st = S.studyNow, dur = Math.min(1439, Math.floor((Date.now() - st) / 6e4)); S.studyNow = null;
-      if (dur < 5) { save(); render(); toast('Меньше 5 минут — не записано'); break; }
-      const b = new Date(st), task = { id: uid(), created: Date.now(), title: 'Учёба', cat: 'study', scope: 'day', date: dayOf(st), start: `${pad(b.getHours())}:${pad(b.getMinutes())}`, dur, done: true, doneAt: Date.now(), key: false, logged: true };
-      S.tasks.push(task); save(); render(); openItem('task', task.id); toast(dur > BURJ.liveMax ? 'Записано. Проверь время: вышло больше 4 часов' : `Записано ${durTxt(dur)}. Можно уточнить название и перерывы`, false, 3200); break; }
+    case 'schoolEdit': openSheet('school', { k: v }); break;
+    case 'schoolNone': S.school[v] = { off: true }; save(); render(); break;
+    case 'fillGap': { const s0 = +a.dataset.s, e0 = +a.dataset.e; openSheet('task', { log: true, when: 'date', date: v, start: fromMin(s0 % 1440), dur: e0 - s0, key: false }); break; }
+    case 'planNow': openSheet('task', { start: fromMin(nowMin() % 1440), when: 'today', dur: 60 }); break;
     case 'napEdit': openSheet('nap', { k: v || today(), ...(a.dataset.i !== undefined ? { i: +a.dataset.i } : {}) }); break;
     case 'sleepEdit': openSheet('sleep', { k: v || today() }); break;
     case 'skyDay': case 'ach': toast(a.dataset.t, false, 3200); break;
     case 'postcard': showPostcard(id); break;
     case 'lockedCard': toast(`Открытка откроется через ${v} ${plural(+v, 'идеальный день', 'идеальных дня', 'идеальных дней')}`); break;
-    case 'focus': { const dd = sheet.data; closeSheet(); setTimeout(() => startFocus(dd.kind === 'habit' ? 'habit' : 'task', dd.id, dd.day), 200); break; }
+    case 'focus': { const dd = sheet.data; closeSheet(); setTimeout(() => startFocus('task', dd.id, dd.day), 200); break; }
     case 'viewPhoto': lightbox(a.dataset.p); break;
     case 'toggleStep': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (s) { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; const t = S.tasks.find(x => x.stepRef?.stepId === s.id); if (t) { t.done = s.done; t.doneAt = s.doneAt; } if (s.done) toast('Шаг к мечте сделан'); save(); renderSheet(true); render(); } break; }
     case 'stepToday': { const g = S.dreams.find(x => x.id === sheet.data.id); const s = g?.steps.find(x => x.id === a.dataset.s); if (!s) break; if (S.tasks.some(t => t.stepRef?.stepId === s.id && t.date === today())) { toast('Этот шаг уже в расписании на сегодня'); break; } S.tasks.push({ id: uid(), title: s.title, scope: 'day', date: today(), start: '', dur: 30, key: true, done: false, dreamId: g.id, stepRef: { dreamId: g.id, stepId: s.id }, created: Date.now() }); save(); render(); toast('Добавлено в сегодняшний день'); break; }
@@ -1123,14 +1160,14 @@ document.addEventListener('click', e => {
     case 'reopen': { const p = S.promises.find(x => x.id === id); p.status = 'active'; p.closedAt = null; save(); render(); break; }
     case 'delPromise': S.promises = S.promises.filter(x => x.id !== id); save(); render(); break;
     case 'archive': S.ui.archive = !S.ui.archive; save(); render(); break;
-    case 'opt': { readInputs(); const d = sheet.data, g = a.dataset.g; if (sheet.type === 'sleep' && g === 'k') { delete d._fBed; delete d._fWake; } d[g] = g === 'key' ? v === '1' : v; if (g === 'when' && ['week', 'month'].includes(v)) d.repeat = 'none'; renderSheet(true); break; }
+    case 'opt': { readInputs(); const d = sheet.data, g = a.dataset.g; if (sheet.type === 'sleep' && g === 'k') { delete d._fBed; delete d._fWake; } d[g] = g === 'key' ? v === '1' : v; renderSheet(true); break; }
     case 'sheetSave': sheetSave(); break;
     case 'sheetDelete': sheetDelete(); break;
     case 'sheetClose': closeSheet(); break;
     case 'sheetBg': if (e.target === a) closeSheet(); break;
     case 'backup': { const txt = JSON.stringify(S); (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Копия скопирована — вставь её в «Заметки»')).catch(() => toast('Не получилось скопировать', true)); break; }
     case 'restore': openSheet('restore'); break;
-    case 'doRestore': try { const j = JSON.parse($('#fBackup').value); if (!Array.isArray(j.tasks)) throw 0; S = Object.assign(fresh(), j); save(); closeSheet(); render(); toast('Данные восстановлены'); } catch (err) { toast('Это не похоже на копию', true); } break;
+    case 'doRestore': try { const j = JSON.parse($('#fBackup').value); if (!Array.isArray(j.tasks)) throw 0; S = Object.assign(fresh(), j); migrate(); save(); closeSheet(); render(); toast('Данные восстановлены'); } catch (err) { toast('Это не похоже на копию', true); } break;
   }
 });
 $('#photoIn').addEventListener('change', async e => {

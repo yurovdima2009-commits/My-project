@@ -505,3 +505,17 @@ textarea.inp { min-height: 84px; resize: vertical; }
 @keyframes bjHook { to { transform: translateX(-20px); } }
 @keyframes bjGrew { 40% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .view .burj * { animation: none !important; } }
+
+.bj-f { margin: -4px 0 10px; font-size: 12.5px; color: var(--muted); }
+/* Школа и пустые промежутки в расписании */
+.school { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; margin-bottom: 10px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--card); }
+.school > div { flex: 1; min-width: 0; } .school b { display: block; font-size: 14px; font-weight: 600; } .school small { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.tl-school, .tl-gap { position: absolute; left: 2px; right: 2px; z-index: 1; border-radius: 12px; padding: 7px 12px; text-align: left; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
+.tl-school { border: 1px solid var(--line); background: color-mix(in srgb, var(--muted) 14%, var(--card-solid)); }
+.tl-gap { border: 1px dashed color-mix(in srgb, var(--red) 45%, transparent); background: repeating-linear-gradient(135deg, var(--red-soft) 0 6px, transparent 6px 12px); }
+.tl-school b, .tl-gap b { font-size: 12.5px; font-weight: 600; line-height: 1.3; } .tl-gap b { color: var(--red); }
+.tl-school small, .tl-gap small { font-size: 11px; color: var(--muted); }
+.tl-gap.short { padding: 0 12px; justify-content: center; } .tl-gap.short small { display: none; }
+.sum-study { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 13px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, #257de0 35%, transparent); background: color-mix(in srgb, #257de0 11%, var(--card)); font-size: 12.5px; color: var(--muted); }
+.sum-study small { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+.sum-study b { font: 400 28px/1.1 var(--display); color: var(--sky); white-space: nowrap; }
